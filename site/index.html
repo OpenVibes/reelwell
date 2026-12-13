@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reelwell · Every cut, one room.</title>
+  <meta name="description" content="A self-hosted library for the videos you and your AI agents render: every version of a film together, compared side by side, and edited into the next cut with FFmpeg.">
+  <meta name="theme-color" content="#0B0E10">
+  <meta property="og:title" content="Reelwell · Every cut, one room.">
+  <meta property="og:description" content="Every version of every film in one place on your own server. Compare cuts in sync, edit with FFmpeg, and let your agents register their own renders over MCP.">
+  <meta property="og:image" content="https://openvibes.github.io/reelwell/assets/og.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="top">
+    <a class="brand" href="#top" aria-label="Reelwell home">
+      <img src="assets/icon.svg" alt="" width="30" height="30">
+      <span>Reelwell</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#install">Install</a>
+    </nav>
+    <a class="gh" href="https://github.com/OpenVibes/reelwell" aria-label="Reelwell on GitHub">
+      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-label="Introduction">
+      <canvas id="reels" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="pill"><span class="dot" aria-hidden="true"></span>Open source · self-hosted · v0.1.0</p>
+          <h1>
+            <span class="line">Every <span class="swap" aria-live="polite"><span id="swap-word">cut</span></span>,</span>
+            <span class="line">one room.</span>
+          </h1>
+          <p class="lede">A library on your own server for the videos you and your agents render. Every version of a film sits together, plays side by side, and becomes the next cut with FFmpeg. The files never move.</p>
+          <div class="ctas">
+            <a class="btn primary" href="#install">Install a server</a>
+            <a class="btn" href="https://github.com/OpenVibes/reelwell">View on GitHub</a>
+            <a class="btn ghost" href="#screens">See the screens →</a>
+          </div>
+        </div>
+
+        <div class="mock-wrap" aria-label="Live example of the Reelwell app">
+          <div class="mock" id="mock" role="img" aria-label="A Reelwell project: an agent registers a new version of a launch film, then the first cut and the new one play side by side">
+            <div class="mock-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="mock-url">my-server:8880/app/</span>
+            </div>
+            <div class="mock-head">
+              <div>
+                <p class="crumb">← Projects</p>
+                <p class="mock-title">Lumen Notes launch film</p>
+              </div>
+              <div class="seg"><span class="on" data-seg="watch">Watch</span><span data-seg="compare">Compare</span><span>Editor</span></div>
+            </div>
+            <div class="mock-body">
+              <div class="stage" id="stage">
+                <div class="film" id="filmA"><span class="tag">LAUNCH FILM · FINAL</span><b>Lumen Notes</b><em>Write it once. Find it fast.</em></div>
+                <div class="film b" id="filmB"><span class="tag">LAUNCH FILM · FIRST CUT</span><b>Lumen Notes</b><em>Your notes, lit up.</em></div>
+                <div class="scrub"><i id="scrub"></i></div>
+              </div>
+              <ul class="versions" id="versions">
+                <li class="v on" data-v="3"><span class="th t3"></span><span><b>v3 · Final</b><small><i class="ok">Server · Playable</i> 0:12</small></span></li>
+                <li class="v" data-v="2"><span class="th t2"></span><span><b>v2 · Tighter intro</b><small><i class="ok">Server · Playable</i> 0:12</small></span></li>
+                <li class="v" data-v="1"><span class="th t1"></span><span><b>v1 · First cut</b><small><i class="mac">Mac · Reference</i> 0:14</small></span></li>
+              </ul>
+            </div>
+            <div class="agent" id="agent" aria-hidden="true">
+              <span class="agent-dot"></span>
+              <code>Claude Code → register_video("Lumen Notes launch film", label="Social cut")</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="marquee" aria-label="Works with">
+      <div class="track">
+        <ul>
+          <li>Claude Code</li><li>Codex</li><li>Antigravity</li><li>Any MCP client</li><li>Remotion</li><li>HyperFrames</li><li>FFmpeg</li><li>Docker</li><li>Tailscale</li><li>WireGuard</li><li>Chrome</li><li>Safari</li><li>Android</li><li>iPhone</li>
+        </ul>
+        <ul aria-hidden="true">
+          <li>Claude Code</li><li>Codex</li><li>Antigravity</li><li>Any MCP client</li><li>Remotion</li><li>HyperFrames</li><li>FFmpeg</li><li>Docker</li><li>Tailscale</li><li>WireGuard</li><li>Chrome</li><li>Safari</li><li>Android</li><li>iPhone</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Reelwell in numbers">
+      <div class="stat"><b data-count="0">0</b><span>copies made of your renders. Reelwell stores where they are.</span></div>
+      <div class="stat"><b data-count="4">0</b><span>versions on screen at once, played and scrubbed together.</span></div>
+      <div class="stat"><b data-count="8">0</b><span>MCP tools, so an agent files its own render.</span></div>
+      <div class="stat"><b data-count="-14" data-suffix=" LUFS">0</b><span>loudness, one checkbox in the editor.</span></div>
+    </section>
+
+    <section class="section" id="features" aria-label="Features">
+      <p class="kicker">What you get</p>
+      <h2>A home for the eleventh render.</h2>
+      <p class="sub">Agents make video fast. Reelwell keeps every version of every film in order, without moving a single file.</p>
+      <div class="cards">
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg></div>
+          <h3>Files stay where they live</h3>
+          <p>A take is a path, not a copy. Files on the server stream with Range requests; files on your Mac keep their poster and details.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="5" rx="1.5"/><rect x="4" y="11" width="16" height="4" rx="1.5"/><rect x="4" y="17" width="16" height="3" rx="1.5"/></svg></div>
+          <h3>Every version together</h3>
+          <p>Renders of one film become v1, v2, v3 in one project, each with a label, notes, length, size and the tool that made it.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="10" rx="1.5"/><rect x="13" y="5" width="8" height="10" rx="1.5"/><path d="M3 19h18"/></svg></div>
+          <h3>Compare in sync</h3>
+          <p>Put two to four versions side by side and play, pause and scrub them as one, to see exactly what changed.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 9h12M6 15h12"/></svg></div>
+          <h3>A timeline that renders</h3>
+          <p>Trim, split, reorder, change speed and volume, add titles and fades, then render with FFmpeg into the next version.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg></div>
+          <h3>Agents file their own work</h3>
+          <p>Claude Code, Codex or any MCP client calls <code>register_video</code> after a render, and it lands in the right project.</p>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></div>
+          <h3>Read-only, on purpose</h3>
+          <p>Your video folder is mounted read-only. Edits go to Reelwell's own volume; your originals are never touched.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="screens" aria-label="Screens">
+      <p class="kicker">Screens</p>
+      <h2>One room, seven views.</h2>
+      <div class="tabs" role="tablist" aria-label="Choose a screen">
+        <button role="tab" aria-selected="true" data-shot="library">Library</button>
+        <button role="tab" aria-selected="false" data-shot="watch">Watch</button>
+        <button role="tab" aria-selected="false" data-shot="compare">Compare</button>
+        <button role="tab" aria-selected="false" data-shot="editor">Editor</button>
+        <button role="tab" aria-selected="false" data-shot="hosts">Two hosts</button>
+        <button role="tab" aria-selected="false" data-shot="activity">Activity</button>
+        <button role="tab" aria-selected="false" data-shot="agents">Agents</button>
+      </div>
+      <figure class="shot" role="tabpanel">
+        <div class="frame">
+          <img id="shot" src="assets/shots/library.webp" width="1440" height="900" loading="lazy" decoding="async"
+               alt="The library: six video projects as poster cards with take counts, lengths and where each file plays">
+        </div>
+        <figcaption id="shot-cap">Every film is a project; the badge says whether its latest version plays on this server.</figcaption>
+      </figure>
+      <p class="note">Screenshots come from a demo server with made-up projects and generated test films.</p>
+    </section>
+
+    <section class="section" id="how" aria-label="How it works">
+      <p class="kicker">How it works</p>
+      <h2>Rendered there. Watched anywhere.</h2>
+      <div class="flow" aria-hidden="true">
+        <div class="node"><b>Your agent renders</b><span>Remotion, HyperFrames, FFmpeg, on the server or your Mac</span></div>
+        <div class="wire"><i></i></div>
+        <div class="node accent"><b>Reelwell</b><span>stores the path, poster and version number</span></div>
+        <div class="wire"><i></i></div>
+        <div class="node"><b>Any browser</b><span>streams it, compares it, cuts the next version</span></div>
+      </div>
+      <p class="sr">Your agent renders a film and registers its path over MCP. Reelwell stores the path, a poster and a version number. Any browser on your network then streams, compares or edits it.</p>
+      <div class="facts">
+        <div><h3>Private</h3><p>Nothing leaves your server: no telemetry, no CDN, no outside calls. Passwords use scrypt; tokens are stored as hashes.</p></div>
+        <div><h3>On your network</h3><p>It serves plain HTTP. Keep it on Tailscale or WireGuard, or behind a TLS proxy, and never open port 8880 to the internet.</p></div>
+        <div><h3>Careful</h3><p>Deleted takes go to a trash. Deploys run the tests inside the new image and only restart when they pass.</p></div>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-label="Install">
+      <p class="kicker">Install</p>
+      <h2>Three commands, then press play.</h2>
+      <p class="sub">You need a Linux server with Docker and Compose v2. FFmpeg comes inside the image.</p>
+      <ol class="steps">
+        <li>
+          <h3>Get it</h3>
+          <div class="code"><pre><code>git clone https://github.com/OpenVibes/reelwell.git
+cd reelwell/server &amp;&amp; cp .env.example .env</code></pre><button class="copy" type="button">Copy</button></div>
+        </li>
+        <li>
+          <h3>Point it at your renders</h3>
+          <p>In <code>server/.env</code>, the folder to stream from. It's mounted read-only.</p>
+          <div class="code"><pre><code>REELWELL_HOST_MEDIA_DIR=/home/you
+REELWELL_HOST_PREFIX=/home/you</code></pre><button class="copy" type="button">Copy</button></div>
+        </li>
+        <li>
+          <h3>Start it</h3>
+          <div class="code"><pre><code>docker compose up -d --build</code></pre><button class="copy" type="button">Copy</button></div>
+          <p>Open <code>http://&lt;server&gt;:8880</code> and create your account. Registration closes after the first one.</p>
+        </li>
+      </ol>
+      <div class="agent-setup">
+        <h3>Then give it to your agents</h3>
+        <p>Create an <code>rwk_</code> key under <b>AI &amp; Keys</b>, then:</p>
+        <div class="code"><pre><code>claude mcp add --transport http reelwell http://&lt;server&gt;:8880/mcp --header "Authorization: Bearer rwk_..."</code></pre><button class="copy" type="button">Copy</button></div>
+      </div>
+    </section>
+
+    <section class="final" aria-label="Get Reelwell">
+      <h2>Stop naming files <span>final_final_v3.mp4</span>.</h2>
+      <div class="ctas center">
+        <a class="btn primary" href="#install">Install a server</a>
+        <a class="btn" href="https://github.com/OpenVibes/reelwell">Star it on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-brand"><img src="assets/icon.svg" alt="" width="24" height="24"><span>Reelwell</span></div>
+    <p>MIT licensed. Part of <a href="https://github.com/OpenVibes">OpenVibes</a>.</p>
+    <p class="small">Claude Code, Codex, Antigravity, Remotion, HyperFrames, Tailscale and WireGuard are trademarks of their owners. Reelwell isn't affiliated with them.</p>
+    <a href="https://github.com/OpenVibes/reelwell">GitHub</a>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Reelwell server. Settings go in server/.env (copy .env.example).
+name: reelwell
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: reelwell-api
+    restart: unless-stopped
+    # Listens on REELWELL_BIND:REELWELL_PORT (0.0.0.0:8880 by default). Keep it on a private network
+    # such as Tailscale or WireGuard: firewall the port from the internet and the LAN.
+    network_mode: host
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/data
+      - ${REELWELL_HOST_MEDIA_DIR:-/tmp/reelwell-empty}:/host-media:ro
+volumes:
+  data:
