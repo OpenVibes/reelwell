@@ -1,4 +1,4 @@
-"""SQLite storage in WAL mode: users, tokens, projects, takes (versions), activity."""
+"""SQLite storage in WAL mode: users, tokens, projects, takes (versions), collections, activity."""
 from __future__ import annotations
 
 import json
@@ -75,6 +75,27 @@ CREATE TABLE IF NOT EXISTS takes(
 );
 CREATE INDEX IF NOT EXISTS takes_proj ON takes(project_id, version_num DESC);
 CREATE INDEX IF NOT EXISTS takes_user ON takes(user_id, created DESC);
+
+-- Collections group projects by theme (launch films, Blender, family…). A project can be in several.
+CREATE TABLE IF NOT EXISTS collections(
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  slug TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created REAL NOT NULL,
+  updated REAL NOT NULL,
+  UNIQUE(user_id, slug)
+);
+CREATE INDEX IF NOT EXISTS collections_user ON collections(user_id, updated DESC);
+
+CREATE TABLE IF NOT EXISTS collection_items(
+  collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  added REAL NOT NULL,
+  PRIMARY KEY(collection_id, project_id)
+);
+CREATE INDEX IF NOT EXISTS collection_items_proj ON collection_items(project_id);
 
 CREATE TABLE IF NOT EXISTS activity(
   id TEXT PRIMARY KEY,

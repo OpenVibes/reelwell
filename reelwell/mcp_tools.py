@@ -22,6 +22,9 @@ When you finish rendering a video (on PC or Mac):
 - Keep the video in its default render location (do NOT duplicate large files unnecessarily).
 - Call `register_video(project=..., host="pc" | "mac", path=..., label=..., notes=..., source_tool=...)`
   to add the location reference as a new version (take) inside that project.
+- Projects can be grouped into collections (for example "Server Project" for app launch films, "Blender"
+  for 3D films, "Family"). Pass `collection=...` to `register_video` to file a new project into one
+  (created if new), or use `add_to_collection`. A project can be in several collections.
 - PC videos stream directly to web and mobile; Mac videos show their metadata/poster and display as
   unavailable on mobile devices.
 """
@@ -80,19 +83,23 @@ def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
         except ReelwellError as e:
             raise ToolError(e.message) from e
 
-    @mcp.tool(description="List all video projects/collections with their take counts and hosts.")
-    async def list_projects(query: str = "", host: str = "") -> str:
+    @mcp.tool(description="List video projects with their take counts, hosts and collections. Optionally only those in one collection.")
+    async def list_projects(query: str = "", host: str = "", collection: str = "") -> str:
         u = reader()
-        projs = await run(store().list_projects, u["id"], q=query, host=host)
+        projs = await run(store().list_projects, u["id"], q=query, host=host, collection=collection)
         if not projs:
-            return "No projects yet."
+            return "No projects yet." if not collection else f"No projects in collection `{collection}`."
         lines = []
         for p in projs:
             hosts = ", ".join(p["hosts"]) or "empty"
-            lines.append(f"- **{p['title']}** (`{p['slug']}`, id `{p['id']}`): {p['take_count']} take(s) [{hosts}]")
+            colls = ", ".join(c["title"] for c in p["collections"])
+            lines.append(
+                f"- **{p['title']}** (`{p['slug']}`, id `{p['id']}`): {p['take_count']} take(s) [{hosts}]"
+                + (f" · in {colls}" if colls else "")
+            )
         return "\n".join(lines)
 
-    @mcp.tool(description="Create a new video project/collection to group versions of the same video.")
+    @mcp.tool(description="Create a new video project to group versions (takes) of the same video.")
     async def create_project(title: str, description: str = "", tags: list[str] | None = None) -> str:
         u = writer()
         p = await run(store().create_project, u["id"], title, description, tags or [], via="mcp")
@@ -111,6 +118,7 @@ def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
         height: int = 0,
         fps: float = 0.0,
         poster_base64: str | None = None,
+        collection: Annotated[str, Field(description="Optional collection to file the project in (title, slug or id; created if new)")] = "",
     ) -> str:
         u = writer()
         tk = await run(
@@ -127,13 +135,57 @@ def create_mcp(fastapi_app: FastAPI) -> tuple[FastMCP, ASGIApp]:
             height=height,
             fps=fps,
             poster_base64=poster_base64,
+            collection=collection,
             via="mcp",
         )
         return (
-            f"Registered take **{tk['label']}** (v{tk['version_num']}, id `{tk['id']}`) in project `{project}`.\n"
+            f"Registered take **{tk['label']}** (v{tk['version_num']}, id `{tk['id']}`) in project `{project}`"
+            + (f", collection `{collection}`" if collection else "")
+            + ".\n"
             f"- host: `{tk['host']}` · availability: `{tk['availability']}`\n"
             f"- path: `{tk['path']}`"
         )
+
+    @mcp.tool(description="List collections (groups of projects, e.g. 'Server Project', 'Blender', 'Family') with their project counts.")
+    async def list_collections() -> str:
+        u = reader()
+        cols = await run(store().list_collections, u["id"])
+        if not cols:
+            return "No collections yet."
+        return "\n".join(
+            f"- **{c['title']}** (`{c['slug']}`, id `{c['id']}`): {c['project_count']} project(s), {c['take_count']} take(s)"
+            for c in cols
+        )
+
+    @mcp.tool(description="Create a collection, optionally with projects in it (titles, slugs or ids).")
+    async def create_collection(title: str, description: str = "", projects: list[str] | None = None) -> str:
+        u = writer()
+        c = await run(store().create_collection, u["id"], title, description, projects or [], via="mcp")
+        return f"Created collection **{c['title']}** (`{c['slug']}`, id `{c['id']}`) with {c['project_count']} project(s)."
+
+    @mcp.tool(description="Add projects to a collection. The collection is created if it doesn't exist yet. A project can be in several collections.")
+    async def add_to_collection(collection: str, projects: list[str]) -> str:
+        u = writer()
+        c = await run(store().add_to_collection, u["id"], collection, projects, create=True, via="mcp")
+        return f"**{c['title']}** now has {c['project_count']} project(s): " + ", ".join(p["title"] for p in c["projects"])
+
+    @mcp.tool(description="Take projects out of a collection. The projects and their videos are kept.")
+    async def remove_from_collection(collection: str, projects: list[str]) -> str:
+        u = writer()
+        c = await run(store().remove_from_collection, u["id"], collection, projects, via="mcp")
+        return f"**{c['title']}** now has {c['project_count']} project(s)."
+
+    @mcp.tool(description="Rename a collection or change its description.")
+    async def update_collection(collection: str, title: str | None = None, description: str | None = None) -> str:
+        u = writer()
+        c = await run(store().update_collection, u["id"], collection, title=title, description=description, via="mcp")
+        return f"Updated collection **{c['title']}** (`{c['slug']}`)."
+
+    @mcp.tool(description="Delete a collection. Its projects and videos are kept.")
+    async def delete_collection(collection: str) -> str:
+        u = writer()
+        await run(store().delete_collection, u["id"], collection, via="mcp")
+        return f"Deleted collection `{collection}`; its projects are untouched."
 
     @mcp.tool(description="List every version (take) inside a project.")
     async def list_takes(project: str) -> str:

@@ -132,3 +132,59 @@ def test_upload_respects_size_limit(tmp_path: Path):
         big = c.post("/api/v1/takes/upload", data={"project": "Uploads"},
                      files={"file": ("big.mp4", b"\0" * (1024 * 1024 + 10), "video/mp4")})
         assert big.status_code == 413 and "upload limit" in big.text
+
+
+def test_collections(tmp_path: Path):
+    st = Settings(data=tmp_path / "data", registration="closed")
+    with TestClient(create_app(st)) as c:
+        c.post("/api/v1/auth/register", json={"email": "owner@example.com", "password": "password123"})
+        reg = lambda project, **kw: c.post(  # noqa: E731
+            "/api/v1/takes/register", json={"project": project, "host": "mac", "path": f"/r/{project}.mp4", **kw}
+        )
+        assert reg("Pingset Launch").status_code == 200
+        assert reg("Printify Launch").status_code == 200
+        assert reg("Robot Arm", collection="Blender").status_code == 200  # creates the collection
+        assert reg("Beach Day").status_code == 200
+
+        cols = c.get("/api/v1/collections").json()["collections"]
+        assert [x["title"] for x in cols] == ["Blender"] and cols[0]["project_count"] == 1
+
+        r = c.post("/api/v1/collections", json={"title": "Server Project", "projects": ["Pingset Launch", "printify-launch"]})
+        assert r.status_code == 200, r.text
+        sp = r.json()["collection"]
+        assert sp["slug"] == "server-project" and sp["project_count"] == 2
+        assert c.post("/api/v1/collections", json={"title": "server project"}).status_code == 409
+
+        # Filter the projects list by collection; each project lists its collections
+        only = c.get("/api/v1/projects?collection=server-project").json()["projects"]
+        assert sorted(p["title"] for p in only) == ["Pingset Launch", "Printify Launch"]
+        assert c.get("/api/v1/projects/pingset-launch").json()["project"]["collections"][0]["title"] == "Server Project"
+        # Search also matches a collection's name
+        assert [p["title"] for p in c.get("/api/v1/projects?q=blender").json()["projects"]] == ["Robot Arm"]
+
+        # A project can be in several collections; PATCH replaces a project's set
+        beach = c.get("/api/v1/projects/beach-day").json()["project"]
+        fam = c.post("/api/v1/collections", json={"title": "Family"}).json()["collection"]
+        r = c.patch(f"/api/v1/projects/{beach['id']}", json={"collections": [fam["id"], "Blender"]})
+        assert sorted(x["title"] for x in r.json()["project"]["collections"]) == ["Blender", "Family"]
+        r = c.patch(f"/api/v1/projects/{beach['id']}", json={"collections": ["family"]})
+        assert [x["title"] for x in r.json()["project"]["collections"]] == ["Family"]
+
+        # Add / remove one, replace the whole set, rename
+        r = c.post(f"/api/v1/collections/{sp['id']}/projects", json={"projects": ["Beach Day"]})
+        assert r.json()["collection"]["project_count"] == 3
+        r = c.delete(f"/api/v1/collections/{sp['id']}/projects/beach-day")
+        assert r.json()["collection"]["project_count"] == 2
+        r = c.patch("/api/v1/collections/server-project", json={"projects": ["Pingset Launch"], "title": "Launch films"})
+        got = r.json()["collection"]
+        assert got["title"] == "Launch films" and [p["title"] for p in got["projects"]] == ["Pingset Launch"]
+        assert c.get("/api/v1/collections/launch%20films").status_code == 200
+        assert c.post(f"/api/v1/collections/{sp['id']}/projects", json={"projects": ["Nope"]}).status_code == 404
+
+        # Deleting a collection keeps its projects; deleting a project leaves the collection
+        assert c.delete("/api/v1/collections/family").status_code == 200
+        assert c.get("/api/v1/projects/beach-day").json()["project"]["collections"] == []
+        robot = c.get("/api/v1/projects/robot-arm").json()["project"]
+        assert c.delete(f"/api/v1/projects/{robot['id']}").status_code == 200
+        assert c.get("/api/v1/collections/blender").json()["collection"]["project_count"] == 0
+        assert len(c.get("/api/v1/projects").json()["projects"]) == 3

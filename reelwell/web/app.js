@@ -26,6 +26,37 @@ function hostBadge(take) {
   return `<span class="badge bad">${esc(take.host)} · Missing</span>`;
 }
 
+function projectCard(p) {
+  const latest = p.latest;
+  const poster = latest?.poster_url ? `<img src="${latest.poster_url}" alt="" loading="lazy">` : `<span class="dim small">No preview yet</span>`;
+  return `
+    <a class="card" href="#/p/${esc(p.slug)}">
+      <div class="thumb">
+        ${poster}
+        <span class="count">${p.take_count} ${p.take_count === 1 ? 'take' : 'takes'}</span>
+        ${latest?.duration ? `<span class="dur">${fmtDur(latest.duration)}</span>` : ''}
+      </div>
+      <div class="card-body">
+        <div class="card-title">${esc(p.title)}</div>
+        <div class="card-meta">
+          ${latest ? hostBadge(latest) : '<span class="badge">Empty</span>'}
+          ${latest ? `<span>${esc(latest.label)}</span>` : ''}
+          ${latest?.source_tool ? `<span>· ${esc(latest.source_tool)}</span>` : ''}
+        </div>
+      </div>
+    </a>`;
+}
+
+function mosaic(covers) {
+  const n = Math.min(4, covers.length);
+  if (!n) return '<span class="mosaic-empty" aria-hidden="true"></span>';
+  return `<div class="mosaic n${n}">${covers.slice(0, n).map((u) => `<img src="${u}" alt="" loading="lazy">`).join('')}</div>`;
+}
+
+function plural(n, one, many = one + 's') {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 // ------------------------------------------------------------------ top bar
 function renderTop() {
   if (!state.user) {
@@ -38,6 +69,7 @@ function renderTop() {
       <a class="brand" href="#/"><img src="icon.svg" alt=""><span>Reelwell</span></a>
       <nav class="nav">
         <a href="#/" class="${h === '#/' || h.startsWith('#/p/') ? 'on' : ''}">Projects</a>
+        <a href="#/collections" class="${h === '#/collections' || h.startsWith('#/c/') ? 'on' : ''}">Collections</a>
         <a href="#/activity" class="${h === '#/activity' ? 'on' : ''}">Activity</a>
         <a href="#/settings" class="${h === '#/settings' ? 'on' : ''}">AI &amp; Keys</a>
       </nav>
@@ -143,26 +175,7 @@ async function renderHome() {
         projects.length
           ? `<div class="grid">
               ${projects
-                .map((p) => {
-                  const latest = p.latest;
-                  const poster = latest?.poster_url ? `<img src="${latest.poster_url}" alt="">` : `<span class="dim small">No preview yet</span>`;
-                  return `
-                    <a class="card" href="#/p/${esc(p.slug)}">
-                      <div class="thumb">
-                        ${poster}
-                        <span class="count">${p.take_count} ${p.take_count === 1 ? 'take' : 'takes'}</span>
-                        ${latest?.duration ? `<span class="dur">${fmtDur(latest.duration)}</span>` : ''}
-                      </div>
-                      <div class="card-body">
-                        <div class="card-title">${esc(p.title)}</div>
-                        <div class="card-meta">
-                          ${latest ? hostBadge(latest) : '<span class="badge">Empty</span>'}
-                          ${latest ? `<span>${esc(latest.label)}</span>` : ''}
-                          ${latest?.source_tool ? `<span>· ${esc(latest.source_tool)}</span>` : ''}
-                        </div>
-                      </div>
-                    </a>`;
-                })
+                .map(projectCard)
                 .join('')}
             </div>`
           : `<div class="stack" style="padding:10vh 20px;text-align:center;justify-items:center">
@@ -224,6 +237,10 @@ async function renderProject(slug) {
             </div>
             <h1>${esc(project.title)}</h1>
             ${project.description ? `<p class="dim small" style="margin-top:4px">${esc(project.description)}</p>` : ''}
+            <div class="chips">
+              ${(project.collections || []).map((c) => `<a class="chip" href="#/c/${esc(c.slug)}">${esc(c.title)}</a>`).join('')}
+              <button class="chip add" id="btn-proj-colls">${project.collections?.length ? 'Edit collections' : '+ Add to a collection'}</button>
+            </div>
           </div>
           <div class="row">
             <div class="tabs">
@@ -245,6 +262,7 @@ async function renderProject(slug) {
       };
     });
     document.getElementById('btn-add-take').onclick = () => openAddModal(project.title);
+    document.getElementById('btn-proj-colls').onclick = () => openProjectCollectionsModal(project, () => renderProject(slug));
 
     const body = document.getElementById('room-body');
     if (!takes.length) {
@@ -639,6 +657,105 @@ async function renderProject(slug) {
   draw();
 }
 
+// ------------------------------------------------------------------ collections: groups of projects
+async function renderCollections() {
+  renderTop();
+  const {collections} = await api('/collections');
+  mainEl.innerHTML = `
+    <div class="page">
+      <div class="head">
+        <div>
+          <h1>Collections <span class="dim small" style="font-weight:500">${collections.length}</span></h1>
+          <p class="dim small">Group projects by theme: launch films, Blender, family… A project can sit in more than one.</p>
+        </div>
+        <button class="btn primary small" id="btn-new-coll">New collection</button>
+      </div>
+      ${
+        collections.length
+          ? `<div class="grid">
+              ${collections
+                .map(
+                  (c, i) => `
+                <a class="card coll-card" href="#/c/${esc(c.slug)}" style="--i:${i}">
+                  <div class="thumb">
+                    ${mosaic(c.covers)}
+                    <span class="count">${plural(c.project_count, 'project')}</span>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-title">${esc(c.title)}</div>
+                    ${c.description ? `<p class="dim small clamp">${esc(c.description)}</p>` : ''}
+                    <div class="card-meta"><span>${plural(c.take_count, 'take')}</span><span>· updated ${fmtTime(c.updated)}</span></div>
+                  </div>
+                </a>`,
+                )
+                .join('')}
+            </div>`
+          : `<div class="stack" style="padding:10vh 20px;text-align:center;justify-items:center">
+              <h2>No collections yet</h2>
+              <p class="dim">Make one for each kind of film, then add projects to it here or from a project's page.</p>
+              <button class="btn primary" id="btn-empty-coll">New collection</button>
+            </div>`
+      }
+    </div>`;
+  const open = () => openCollectionModal(null, (c) => navTo(`#/c/${c.slug}`));
+  document.getElementById('btn-new-coll').onclick = open;
+  const e = document.getElementById('btn-empty-coll');
+  if (e) e.onclick = open;
+}
+
+async function renderCollection(ref) {
+  renderTop();
+  const {collection: c} = await api(`/collections/${encodeURIComponent(ref)}`);
+  const projects = c.projects || [];
+  mainEl.innerHTML = `
+    <div class="page">
+      <div class="head">
+        <div>
+          <div class="row" style="gap:8px;margin-bottom:4px">
+            <a href="#/collections" class="dim small" style="text-decoration:none">← Collections</a>
+            <span class="dim small">/</span>
+            <span class="badge">${plural(projects.length, 'project')}</span>
+          </div>
+          <h1>${esc(c.title)}</h1>
+          ${c.description ? `<p class="dim small" style="margin-top:4px">${esc(c.description)}</p>` : ''}
+        </div>
+        <div class="row">
+          <button class="btn small" id="btn-coll-edit">Rename</button>
+          <button class="btn small danger" id="btn-coll-del">Delete</button>
+          <button class="btn small" id="btn-coll-add-video">+ Add video</button>
+          <button class="btn primary small" id="btn-coll-manage">Choose projects</button>
+        </div>
+      </div>
+      ${
+        projects.length
+          ? `<div class="grid">${projects.map(projectCard).join('')}</div>`
+          : `<div class="stack" style="padding:10vh 20px;text-align:center;justify-items:center">
+              <h2>Nothing in ${esc(c.title)} yet</h2>
+              <p class="dim">Pick existing projects, or add a new video straight into this collection.</p>
+              <button class="btn primary" id="btn-coll-empty">Choose projects</button>
+            </div>`
+      }
+    </div>`;
+  const manage = () => openManageProjectsModal(c, () => renderCollection(c.id));
+  document.getElementById('btn-coll-manage').onclick = manage;
+  const em = document.getElementById('btn-coll-empty');
+  if (em) em.onclick = manage;
+  document.getElementById('btn-coll-add-video').onclick = () => openAddModal('', 'ref', '', c.title);
+  document.getElementById('btn-coll-edit').onclick = () =>
+    openCollectionModal(c, (nc) => (nc.slug === c.slug ? renderCollection(nc.id) : navTo(`#/c/${nc.slug}`)));
+  document.getElementById('btn-coll-del').onclick = () =>
+    openConfirmModal(
+      `Delete ${c.title}?`,
+      `The collection goes away. Its ${plural(projects.length, 'project')} and every video in them stay in Reelwell.`,
+      'Delete collection',
+      async () => {
+        await api(`/collections/${c.id}`, {method: 'DELETE'});
+        toast(`Deleted ${c.title}`);
+        navTo('#/collections');
+      },
+    );
+}
+
 // ------------------------------------------------------------------ activity & settings (MCP)
 async function renderActivity() {
   renderTop();
@@ -748,8 +865,188 @@ function openNewProjectModal() {
   };
 }
 
-function openAddModal(defaultProject = '', defaultTab = 'ref', defaultLabel = '') {
+function openCollectionModal(existing, done) {
+  modalEl.innerHTML = `
+    <div class="modal-bg">
+      <form class="modal" id="nc-form">
+        <h2>${existing ? 'Rename collection' : 'New collection'}</h2>
+        <input name="title" placeholder="e.g. Server Project, Blender, Family" required value="${esc(existing?.title || '')}">
+        <textarea name="description" rows="2" placeholder="Optional description">${esc(existing?.description || '')}</textarea>
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="btn small" id="m-cancel">Cancel</button>
+          <button type="submit" class="btn primary small">${existing ? 'Save' : 'Create'}</button>
+        </div>
+      </form>
+    </div>`;
+  document.getElementById('m-cancel').onclick = closeModal;
+  modalEl.querySelector('input[name=title]').focus();
+  document.getElementById('nc-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = {title: fd.get('title'), description: fd.get('description')};
+    try {
+      const {collection} = existing
+        ? await api(`/collections/${existing.id}`, {method: 'PATCH', body})
+        : await api('/collections', {method: 'POST', body});
+      closeModal();
+      toast(existing ? 'Collection saved' : `Created ${collection.title}`);
+      done(collection);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+}
+
+function openConfirmModal(title, text, action, onYes) {
+  modalEl.innerHTML = `
+    <div class="modal-bg">
+      <div class="modal">
+        <h2>${esc(title)}</h2>
+        <p class="dim">${esc(text)}</p>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn small" id="m-cancel">Cancel</button>
+          <button class="btn danger small" id="m-yes">${esc(action)}</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('m-cancel').onclick = closeModal;
+  document.getElementById('m-yes').onclick = async () => {
+    try {
+      await onYes();
+      closeModal();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+}
+
+// Tick the projects that belong in a collection.
+async function openManageProjectsModal(c, done) {
+  const {projects} = await api('/projects');
+  const chosen = new Set((c.projects || []).map((p) => p.id));
+  let filter = '';
+  function drawList() {
+    const fl = filter.toLowerCase();
+    const list = projects.filter((p) => !fl || p.title.toLowerCase().includes(fl));
+    document.getElementById('mp-list').innerHTML =
+      list
+        .map(
+          (p) => `
+        <label class="check-row">
+          <input type="checkbox" value="${p.id}" ${chosen.has(p.id) ? 'checked' : ''}>
+          <span class="take-thumb">${p.latest?.poster_url ? `<img src="${p.latest.poster_url}" alt="" loading="lazy">` : ''}</span>
+          <span style="min-width:0">
+            <span class="ellip" style="font-weight:600">${esc(p.title)}</span>
+            <span class="dim small">${plural(p.take_count, 'take')}${p.collections.length ? ' · in ' + p.collections.map((x) => esc(x.title)).join(', ') : ''}</span>
+          </span>
+        </label>`,
+        )
+        .join('') || '<p class="dim small">No projects match.</p>';
+    modalEl.querySelectorAll('#mp-list input').forEach((inp) => {
+      inp.onchange = () => {
+        if (inp.checked) chosen.add(inp.value);
+        else chosen.delete(inp.value);
+        document.getElementById('mp-count').textContent = plural(chosen.size, 'project');
+      };
+    });
+  }
+  modalEl.innerHTML = `
+    <div class="modal-bg">
+      <div class="modal">
+        <div class="row" style="justify-content:space-between">
+          <h2>Projects in ${esc(c.title)}</h2>
+          <span class="badge" id="mp-count">${plural(chosen.size, 'project')}</span>
+        </div>
+        <input type="search" id="mp-filter" placeholder="Filter projects…">
+        <div class="check-list" id="mp-list"></div>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn small" id="m-cancel">Cancel</button>
+          <button class="btn primary small" id="m-save">Save</button>
+        </div>
+      </div>
+    </div>`;
+  drawList();
+  document.getElementById('mp-filter').oninput = (e) => {
+    filter = e.target.value;
+    drawList();
+  };
+  document.getElementById('m-cancel').onclick = closeModal;
+  document.getElementById('m-save').onclick = async () => {
+    try {
+      await api(`/collections/${c.id}`, {method: 'PATCH', body: {projects: [...chosen]}});
+      closeModal();
+      toast(`${c.title} saved`);
+      done();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+}
+
+// Tick the collections a project belongs to, or start a new one.
+async function openProjectCollectionsModal(project, done) {
+  const {collections} = await api('/collections');
+  const chosen = new Set((project.collections || []).map((c) => c.id));
+  modalEl.innerHTML = `
+    <div class="modal-bg">
+      <form class="modal" id="pc-form">
+        <h2>Collections for ${esc(project.title)}</h2>
+        <div class="check-list">
+          ${
+            collections
+              .map(
+                (c) => `
+            <label class="check-row compact">
+              <input type="checkbox" value="${c.id}" ${chosen.has(c.id) ? 'checked' : ''}>
+              <span style="min-width:0">
+                <span class="ellip" style="font-weight:600">${esc(c.title)}</span>
+                <span class="dim small">${plural(c.project_count, 'project')}</span>
+              </span>
+            </label>`,
+              )
+              .join('') || '<p class="dim small">No collections yet. Name the first one below.</p>'
+          }
+        </div>
+        <div class="field"><label>New collection</label><input name="newTitle" placeholder="e.g. Blender"></div>
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="btn small" id="m-cancel">Cancel</button>
+          <button type="submit" class="btn primary small">Save</button>
+        </div>
+      </form>
+    </div>`;
+  document.getElementById('m-cancel').onclick = closeModal;
+  document.getElementById('pc-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const ids = [...modalEl.querySelectorAll('.check-list input:checked')].map((i) => i.value);
+    const newTitle = String(new FormData(e.target).get('newTitle') || '').trim();
+    try {
+      if (newTitle) {
+        const {collection} = await api('/collections', {method: 'POST', body: {title: newTitle}});
+        ids.push(collection.id);
+      }
+      await api(`/projects/${project.id}`, {method: 'PATCH', body: {collections: ids}});
+      closeModal();
+      toast('Collections saved');
+      done();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+}
+
+async function openAddModal(defaultProject = '', defaultTab = 'ref', defaultLabel = '', defaultCollection = '') {
   let tab = defaultTab;
+  let collNames = [];
+  try {
+    collNames = (await api('/collections')).collections.map((c) => c.title);
+  } catch {
+    /* the field still works as free text */
+  }
+  const collField = (v) => `
+    <div class="field"><label>Collection (optional, existing or new)</label>
+      <input name="collection" list="coll-names" value="${esc(v)}" placeholder="e.g. Server Project, Blender, Family">
+      <datalist id="coll-names">${collNames.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+    </div>`;
   function drawM() {
     modalEl.innerHTML = `
       <div class="modal-bg">
@@ -771,6 +1068,7 @@ function openAddModal(defaultProject = '', defaultTab = 'ref', defaultLabel = ''
                   </div>
                   <div class="field"><label>Path on host</label><input name="path" placeholder="/home/.../video.mp4 or ~/Documents/Video Editor/Render/..." required></div>
                   <div class="field"><label>Notes</label><input name="notes" placeholder="120 BPM, 60 fps, -14 LUFS"></div>
+                  ${collField(defaultCollection)}
                   <div class="row" style="justify-content:flex-end">
                     <button type="button" class="btn small" id="m-cancel">Cancel</button>
                     <button type="submit" class="btn primary small">Register reference</button>
@@ -780,6 +1078,7 @@ function openAddModal(defaultProject = '', defaultTab = 'ref', defaultLabel = ''
                   <div class="field"><label>Project (existing or new)</label><input name="project" value="${esc(defaultProject)}" placeholder="e.g. AppYard Demo" required></div>
                   <div class="field"><label>Version label</label><input name="label" value="${esc(defaultLabel)}" placeholder="v1, PC copy…"></div>
                   <div class="field"><label>Video file (.mp4 / .mov / .webm)</label><input name="file" type="file" accept="video/*" required></div>
+                  ${collField(defaultCollection)}
                   <div class="row" style="justify-content:flex-end">
                     <button type="button" class="btn small" id="m-cancel">Cancel</button>
                     <button type="submit" class="btn primary small">Upload</button>
@@ -788,8 +1087,9 @@ function openAddModal(defaultProject = '', defaultTab = 'ref', defaultLabel = ''
           }
         </div>
       </div>`;
-    document.getElementById('t-ref').onclick = () => { tab = 'ref'; drawM(); };
-    document.getElementById('t-up').onclick = () => { tab = 'upload'; drawM(); };
+    const keepColl = () => { defaultCollection = modalEl.querySelector('input[name=collection]')?.value || defaultCollection; };
+    document.getElementById('t-ref').onclick = () => { keepColl(); tab = 'ref'; drawM(); };
+    document.getElementById('t-up').onclick = () => { keepColl(); tab = 'upload'; drawM(); };
     document.getElementById('m-cancel').onclick = closeModal;
 
     const rf = document.getElementById('ref-form');
@@ -800,7 +1100,7 @@ function openAddModal(defaultProject = '', defaultTab = 'ref', defaultLabel = ''
         try {
           await api('/takes/register', {
             method: 'POST',
-            body: {project: fd.get('project'), host: fd.get('host'), path: fd.get('path'), label: fd.get('label'), notes: fd.get('notes')},
+            body: {project: fd.get('project'), host: fd.get('host'), path: fd.get('path'), label: fd.get('label'), notes: fd.get('notes'), collection: fd.get('collection') || ''},
           });
           closeModal();
           toast('Video reference registered');
@@ -840,8 +1140,13 @@ async function route() {
     }
   }
   const h = location.hash || '#/';
+  closeModal();
   if (h.startsWith('#/p/')) {
     await renderProject(decodeURIComponent(h.slice(4)));
+  } else if (h === '#/collections') {
+    await renderCollections();
+  } else if (h.startsWith('#/c/')) {
+    await renderCollection(decodeURIComponent(h.slice(4)));
   } else if (h === '#/activity') {
     await renderActivity();
   } else if (h === '#/settings') {

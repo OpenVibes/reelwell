@@ -1,4 +1,4 @@
-"""Reelwell store: projects (collections), takes (versions), references (PC/Mac), editor renders, and activity."""
+"""Reelwell store: projects, takes (versions), collections of projects, references (PC/Mac), editor renders, and activity."""
 from __future__ import annotations
 
 import base64
@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import editor, media
-from .db import DB, Invalid, NotFound, jload, now
+from .db import DB, Conflict, Invalid, NotFound, jload, now
 
 
 def _slugify(title: str) -> str:
@@ -57,52 +57,7 @@ class Store:
         return out
 
     # ------------------------------------------------------------------ projects
-    def list_projects(self, user_id: str, q: str = "", host: str = "") -> list[dict[str, Any]]:
-        rows = self.db.q("SELECT * FROM projects WHERE user_id=? ORDER BY pinned DESC, updated DESC", (user_id,))
-        ql = q.strip().lower()
-        hl = host.strip().lower()
-        out: list[dict[str, Any]] = []
-        for r in rows:
-            takes_raw = self.db.q(
-                "SELECT * FROM takes WHERE project_id=? AND trashed IS NULL ORDER BY version_num DESC, created DESC",
-                (r["id"],),
-            )
-            takes = [self._decorate_take(t) for t in takes_raw]
-            if hl:
-                takes = [t for t in takes if t["host"].lower() == hl]
-                if not takes:
-                    continue
-            tags = jload(r.get("tags"), []) or []
-            if ql:
-                hay = " ".join([r["title"], r["description"], " ".join(tags)] + [t["label"] + " " + t["notes"] + " " + t["path"] for t in takes]).lower()
-                if ql not in hay:
-                    continue
-            p = dict(r)
-            p["tags"] = tags
-            p["pinned"] = bool(r["pinned"])
-            p["take_count"] = len(takes)
-            p["latest"] = takes[0] if takes else None
-            p["hosts"] = sorted({t["host"] for t in takes})
-            p["takes"] = takes
-            out.append(p)
-        return out
-
-    def get_project(self, user_id: str, project_ref: str) -> dict[str, Any]:
-        # Same lookup as find_or_create_project: an id, a slug, or the title (any case).
-        ref = (project_ref or "").strip()
-        r = self.db.one(
-            "SELECT * FROM projects WHERE user_id=? AND (id=? OR slug=? OR slug=? OR lower(title)=lower(?))",
-            (user_id, ref, ref, _slugify(ref), ref),
-        )
-        if not r:
-            raise NotFound("Project not found.")
-        takes = [
-            self._decorate_take(t)
-            for t in self.db.q(
-                "SELECT * FROM takes WHERE project_id=? AND trashed IS NULL ORDER BY version_num DESC, created DESC",
-                (r["id"],),
-            )
-        ]
+    def _project_dict(self, r: dict[str, Any], takes: list[dict[str, Any]], colls: list[dict[str, Any]]) -> dict[str, Any]:
         p = dict(r)
         p["tags"] = jload(r.get("tags"), []) or []
         p["pinned"] = bool(r["pinned"])
@@ -110,7 +65,60 @@ class Store:
         p["latest"] = takes[0] if takes else None
         p["hosts"] = sorted({t["host"] for t in takes})
         p["takes"] = takes
+        p["collections"] = colls
         return p
+
+    def _takes_of(self, project_id: str) -> list[dict[str, Any]]:
+        return [
+            self._decorate_take(t)
+            for t in self.db.q(
+                "SELECT * FROM takes WHERE project_id=? AND trashed IS NULL ORDER BY version_num DESC, created DESC",
+                (project_id,),
+            )
+        ]
+
+    def list_projects(self, user_id: str, q: str = "", host: str = "", collection: str = "") -> list[dict[str, Any]]:
+        rows = self.db.q("SELECT * FROM projects WHERE user_id=? ORDER BY pinned DESC, updated DESC", (user_id,))
+        if collection.strip():
+            c = self._find_collection(user_id, collection)
+            members = {r["project_id"] for r in self.db.q("SELECT project_id FROM collection_items WHERE collection_id=?", (c["id"],))}
+            rows = [r for r in rows if r["id"] in members]
+        by_proj = self._collections_by_project(user_id)
+        ql = q.strip().lower()
+        hl = host.strip().lower()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            takes = self._takes_of(r["id"])
+            if hl:
+                takes = [t for t in takes if t["host"].lower() == hl]
+                if not takes:
+                    continue
+            colls = by_proj.get(r["id"], [])
+            tags = jload(r.get("tags"), []) or []
+            if ql:
+                hay = " ".join(
+                    [r["title"], r["description"], " ".join(tags), " ".join(c["title"] for c in colls)]
+                    + [t["label"] + " " + t["notes"] + " " + t["path"] for t in takes]
+                ).lower()
+                if ql not in hay:
+                    continue
+            out.append(self._project_dict(r, takes, colls))
+        return out
+
+    def _find_project_row(self, user_id: str, project_ref: str) -> dict[str, Any]:
+        # An id, a slug, or the title (any case).
+        ref = (project_ref or "").strip()
+        r = self.db.one(
+            "SELECT * FROM projects WHERE user_id=? AND (id=? OR slug=? OR slug=? OR lower(title)=lower(?))",
+            (user_id, ref, ref, _slugify(ref), ref),
+        )
+        if not r:
+            raise NotFound(f"Project not found: {ref}" if ref else "Project not found.")
+        return r
+
+    def get_project(self, user_id: str, project_ref: str) -> dict[str, Any]:
+        r = self._find_project_row(user_id, project_ref)
+        return self._project_dict(r, self._takes_of(r["id"]), self._collections_by_project(user_id).get(r["id"], []))
 
     def create_project(
         self,
@@ -161,9 +169,12 @@ class Store:
         description: str | None = None,
         tags: list[str] | None = None,
         pinned: bool | None = None,
+        collections: list[str] | None = None,
         via: str = "web",
     ) -> dict[str, Any]:
         p = self.get_project(user_id, project_id)
+        if collections is not None:
+            self.set_project_collections(user_id, p["id"], collections, via=via)
         sets: list[str] = ["updated=?"]
         vals: list[Any] = [now()]
         if title is not None and title.strip():
@@ -190,6 +201,181 @@ class Store:
         with self.db.tx() as c:
             c.execute("DELETE FROM projects WHERE id=? AND user_id=?", (p["id"], user_id))
         self._log(user_id, "Deleted project", p["title"], via=via)
+
+    # ------------------------------------------------------------------ collections
+    def _collections_by_project(self, user_id: str) -> dict[str, list[dict[str, Any]]]:
+        rows = self.db.q(
+            """SELECT ci.project_id, c.id, c.slug, c.title FROM collection_items ci
+               JOIN collections c ON c.id=ci.collection_id WHERE c.user_id=? ORDER BY lower(c.title)""",
+            (user_id,),
+        )
+        out: dict[str, list[dict[str, Any]]] = {}
+        for r in rows:
+            out.setdefault(r["project_id"], []).append({"id": r["id"], "slug": r["slug"], "title": r["title"]})
+        return out
+
+    def _find_collection(self, user_id: str, ref: str) -> dict[str, Any]:
+        ref = (ref or "").strip()
+        r = self.db.one(
+            "SELECT * FROM collections WHERE user_id=? AND (id=? OR slug=? OR slug=? OR lower(title)=lower(?))",
+            (user_id, ref, ref, _slugify(ref), ref),
+        )
+        if not r:
+            raise NotFound(f"Collection not found: {ref}" if ref else "Collection not found.")
+        return r
+
+    def _collection_summary(self, c: dict[str, Any]) -> dict[str, Any]:
+        projs = self.db.q(
+            """SELECT p.id FROM collection_items ci JOIN projects p ON p.id=ci.project_id
+               WHERE ci.collection_id=? ORDER BY p.pinned DESC, p.updated DESC""",
+            (c["id"],),
+        )
+        covers: list[str] = []
+        takes = 0
+        for p in projs:
+            takes += int(self.db.val("SELECT COUNT(*) FROM takes WHERE project_id=? AND trashed IS NULL", (p["id"],), 0))
+            if len(covers) < 4:
+                t = self.db.one(
+                    """SELECT id FROM takes WHERE project_id=? AND trashed IS NULL AND poster_file!=''
+                       ORDER BY version_num DESC, created DESC LIMIT 1""",
+                    (p["id"],),
+                )
+                if t:
+                    covers.append(f"/api/v1/takes/{t['id']}/poster")
+        out = dict(c)
+        out["project_count"] = len(projs)
+        out["take_count"] = takes
+        out["covers"] = covers
+        return out
+
+    def list_collections(self, user_id: str) -> list[dict[str, Any]]:
+        rows = self.db.q("SELECT * FROM collections WHERE user_id=? ORDER BY lower(title)", (user_id,))
+        return [self._collection_summary(r) for r in rows]
+
+    def get_collection(self, user_id: str, ref: str) -> dict[str, Any]:
+        c = self._collection_summary(self._find_collection(user_id, ref))
+        c["projects"] = self.list_projects(user_id, collection=c["id"])
+        return c
+
+    def create_collection(
+        self,
+        user_id: str,
+        title: str,
+        description: str = "",
+        projects: list[str] | None = None,
+        via: str = "web",
+    ) -> dict[str, Any]:
+        title = title.strip()
+        if not title:
+            raise Invalid("Collection title is required.")
+        if self.db.one("SELECT 1 FROM collections WHERE user_id=? AND lower(title)=lower(?)", (user_id, title)):
+            raise Conflict(f"There is already a collection called {title}.")
+        base_slug = _slugify(title)
+        slug, n = base_slug, 2
+        while self.db.one("SELECT 1 FROM collections WHERE user_id=? AND slug=?", (user_id, slug)):
+            slug = f"{base_slug}-{n}"
+            n += 1
+        cid = uuid.uuid4().hex[:12]
+        t = now()
+        with self.db.tx() as c:
+            c.execute(
+                "INSERT INTO collections(id, user_id, slug, title, description, created, updated) VALUES(?,?,?,?,?,?,?)",
+                (cid, user_id, slug, title, description.strip(), t, t),
+            )
+        self._log(user_id, "Created collection", title, f"slug: {slug}", via=via)
+        if projects:
+            self.add_to_collection(user_id, cid, projects, via=via)
+        return self.get_collection(user_id, cid)
+
+    def find_or_create_collection(self, user_id: str, ref: str, via: str = "web") -> dict[str, Any]:
+        try:
+            return self._find_collection(user_id, ref)
+        except NotFound:
+            self.create_collection(user_id, ref, via=via)
+            return self._find_collection(user_id, ref)
+
+    def update_collection(
+        self,
+        user_id: str,
+        ref: str,
+        *,
+        title: str | None = None,
+        description: str | None = None,
+        projects: list[str] | None = None,
+        via: str = "web",
+    ) -> dict[str, Any]:
+        col = self._find_collection(user_id, ref)
+        sets: list[str] = ["updated=?"]
+        vals: list[Any] = [now()]
+        if title is not None and title.strip() and title.strip() != col["title"]:
+            if self.db.one(
+                "SELECT 1 FROM collections WHERE user_id=? AND lower(title)=lower(?) AND id!=?", (user_id, title.strip(), col["id"])
+            ):
+                raise Conflict(f"There is already a collection called {title.strip()}.")
+            sets.append("title=?")
+            vals.append(title.strip())
+        if description is not None:
+            sets.append("description=?")
+            vals.append(description.strip())
+        new_ids: list[str] | None = None
+        if projects is not None:
+            new_ids = list(dict.fromkeys(self._find_project_row(user_id, p)["id"] for p in projects))
+        vals.append(col["id"])
+        t = now()
+        with self.db.tx() as c:
+            c.execute(f"UPDATE collections SET {', '.join(sets)} WHERE id=?", tuple(vals))
+            if new_ids is not None:
+                keep = set(new_ids)
+                for r in c.execute("SELECT project_id FROM collection_items WHERE collection_id=?", (col["id"],)).fetchall():
+                    if r[0] not in keep:
+                        c.execute("DELETE FROM collection_items WHERE collection_id=? AND project_id=?", (col["id"], r[0]))
+                for pid in new_ids:
+                    c.execute("INSERT OR IGNORE INTO collection_items(collection_id, project_id, added) VALUES(?,?,?)", (col["id"], pid, t))
+        detail = f"{len(new_ids)} project(s)" if new_ids is not None else ""
+        self._log(user_id, "Updated collection", (title or "").strip() or col["title"], detail, via=via)
+        return self.get_collection(user_id, col["id"])
+
+    def delete_collection(self, user_id: str, ref: str, via: str = "web") -> None:
+        col = self._find_collection(user_id, ref)
+        with self.db.tx() as c:
+            c.execute("DELETE FROM collections WHERE id=? AND user_id=?", (col["id"], user_id))
+        self._log(user_id, "Deleted collection", col["title"], "its projects were kept", via=via)
+
+    def add_to_collection(self, user_id: str, ref: str, projects: list[str], *, create: bool = False, via: str = "web") -> dict[str, Any]:
+        col = self.find_or_create_collection(user_id, ref, via=via) if create else self._find_collection(user_id, ref)
+        rows = [self._find_project_row(user_id, p) for p in projects]
+        t = now()
+        with self.db.tx() as c:
+            for r in rows:
+                c.execute("INSERT OR IGNORE INTO collection_items(collection_id, project_id, added) VALUES(?,?,?)", (col["id"], r["id"], t))
+            c.execute("UPDATE collections SET updated=? WHERE id=?", (t, col["id"]))
+        if rows:
+            self._log(user_id, "Added to collection", col["title"], ", ".join(r["title"] for r in rows), via=via)
+        return self.get_collection(user_id, col["id"])
+
+    def remove_from_collection(self, user_id: str, ref: str, projects: list[str], via: str = "web") -> dict[str, Any]:
+        col = self._find_collection(user_id, ref)
+        rows = [self._find_project_row(user_id, p) for p in projects]
+        with self.db.tx() as c:
+            for r in rows:
+                c.execute("DELETE FROM collection_items WHERE collection_id=? AND project_id=?", (col["id"], r["id"]))
+            c.execute("UPDATE collections SET updated=? WHERE id=?", (now(), col["id"]))
+        if rows:
+            self._log(user_id, "Removed from collection", col["title"], ", ".join(r["title"] for r in rows), via=via)
+        return self.get_collection(user_id, col["id"])
+
+    def set_project_collections(self, user_id: str, project_ref: str, collections: list[str], via: str = "web") -> None:
+        p = self._find_project_row(user_id, project_ref)
+        ids = list(dict.fromkeys(self._find_collection(user_id, c)["id"] for c in collections))
+        t = now()
+        with self.db.tx() as c:
+            c.execute(
+                "DELETE FROM collection_items WHERE project_id=? AND collection_id IN (SELECT id FROM collections WHERE user_id=?)",
+                (p["id"], user_id),
+            )
+            for cid in ids:
+                c.execute("INSERT INTO collection_items(collection_id, project_id, added) VALUES(?,?,?)", (cid, p["id"], t))
+        self._log(user_id, "Set collections", p["title"], f"{len(ids)} collection(s)", via=via)
 
     # ------------------------------------------------------------------ takes (versions)
     def get_take(self, user_id: str, take_id: str) -> dict[str, Any]:
@@ -224,6 +410,7 @@ class Store:
         poster_base64: str | None = None,
         parent_take_id: str | None = None,
         edit_spec: dict[str, Any] | None = None,
+        collection: str = "",
         via: str = "web",
     ) -> dict[str, Any]:
         host = host.strip().lower()
@@ -286,6 +473,8 @@ class Store:
             c.execute("UPDATE projects SET updated=? WHERE id=?", (t, proj["id"]))
 
         self._log(user_id, "Added take", f"{proj['title']} · {final_label}", f"{host}:{path or stored_file}", via=via)
+        if collection.strip():
+            self.add_to_collection(user_id, collection, [proj["id"]], create=True, via=via)
         return self.get_take(user_id, tid)
 
     def upload_take(
@@ -298,6 +487,7 @@ class Store:
         label: str = "",
         notes: str = "",
         source_tool: str = "upload",
+        collection: str = "",
         via: str = "web",
     ) -> dict[str, Any]:
         ext = Path(filename).suffix.lower() or ".mp4"
@@ -315,6 +505,7 @@ class Store:
             label=label or Path(filename).stem,
             notes=notes,
             source_tool=source_tool,
+            collection=collection,
             via=via,
         )
 

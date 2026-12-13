@@ -29,7 +29,8 @@ You render a lot of video now. An agent cuts a launch film, you ask for a tighte
 **Library**
 - **Files stay where they live.** Reelwell stores a `(host, path)` reference, not a copy. A file on the server streams with HTTP Range requests (seeking works); a file on another computer, such as your Mac, keeps its poster and details and shows as unavailable instead of broken.
 - **Every version together.** Renders of one film are versions (takes) in one project, numbered v1, v2, v3… with a label, notes, length, size, frame rate and the tool that made them.
-- **Find things.** Search titles, descriptions, tags, take labels, notes and paths, and filter by where files live: on the server, rendered or uploaded here, or references to another computer.
+- **Collections.** Group projects by theme, such as every app launch film, your Blender renders or family videos. A project can sit in several collections; each one shows a mosaic of its posters. Deleting a collection never deletes its projects.
+- **Find things.** Search titles, descriptions, tags, collection names, take labels, notes and paths, and filter by where files live: on the server, rendered or uploaded here, or references to another computer.
 - **Uploads too.** Drop in an MP4, MOV, MKV, WebM or M4V file (up to `REELWELL_MAX_UPLOAD_MB`, 1024 MB by default) when a render isn't on the server yet.
 - **Nothing is lost by a misclick.** Deleting a take moves it to a trash; `POST /api/v1/takes/<id>/restore` brings it back.
 
@@ -42,8 +43,8 @@ You render a lot of video now. An agent cuts a launch film, you ask for a tighte
 - **Output is a new version.** The render (H.264 + AAC, 1920×1080, `+faststart`) lands in the same project as the next take. The originals are never touched.
 
 **Agents**
-- **Built for agents.** Claude Code, Codex, Antigravity or any MCP client connects to `/mcp` over Streamable HTTP with an `rwk_` key. Eight tools: `list_projects`, `create_project`, `register_video`, `list_takes`, `update_take`, `delete_take`, `render_edit`, `recent_activity`.
-- **An agent's render registers itself.** Tell your agent to call `register_video` after every render, and the film appears in the right project with its version number, notes and poster.
+- **Built for agents.** Claude Code, Codex, Antigravity or any MCP client connects to `/mcp` over Streamable HTTP with an `rwk_` key. Fourteen tools: `list_projects`, `create_project`, `register_video`, `list_takes`, `update_take`, `delete_take`, `render_edit`, `recent_activity`, and for collections `list_collections`, `create_collection`, `add_to_collection`, `remove_from_collection`, `update_collection`, `delete_collection`.
+- **An agent's render registers itself.** Tell your agent to call `register_video` after every render, and the film appears in the right project with its version number, notes and poster. Pass `collection` too and a new project is filed straight into that collection.
 - **Activity.** Every change is logged with where it came from (`web`, `api` or `mcp`), so you can see what your agents added and when. Agents can also relabel, annotate and star takes with `update_take`.
 
 <table>
@@ -179,10 +180,10 @@ The tests need `ffmpeg` and `ffprobe` on your PATH. `server/deploy.sh <ssh-host>
 reelwell/
   app.py             FastAPI app: REST at /api/v1, MCP at /mcp, web app at /app/
   auth.py            accounts, sessions and API keys
-  store.py           projects, takes, trash, activity
+  store.py           projects, takes, collections, trash, activity
   media.py           ffprobe, posters, path resolution
   editor.py          timeline spec -> FFmpeg filter graph
-  mcp_tools.py       the eight MCP tools
+  mcp_tools.py       the fourteen MCP tools
   web/               the web app (no build step)
 server/              Dockerfile, docker-compose.yml, .env.example, deploy.sh
 site/                the website (GitHub Pages)

@@ -1,4 +1,4 @@
-"""Gallery, multi-version project, reference registration, Range streaming, and FFmpeg editor routes."""
+"""Gallery, multi-version project, collection, reference registration, Range streaming, and FFmpeg editor routes."""
 from __future__ import annotations
 
 import tempfile
@@ -27,6 +27,23 @@ class ProjectPatch(BaseModel):
     description: str | None = None
     tags: list[str] | None = None
     pinned: bool | None = None
+    collections: list[str] | None = None  # replaces the project's collections (ids, slugs or titles)
+
+
+class CollectionIn(BaseModel):
+    title: str
+    description: str = ""
+    projects: list[str] = Field(default_factory=list)
+
+
+class CollectionPatch(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    projects: list[str] | None = None  # replaces the collection's projects
+
+
+class ProjectRefs(BaseModel):
+    projects: list[str]
 
 
 class RegisterTakeIn(BaseModel):
@@ -43,6 +60,7 @@ class RegisterTakeIn(BaseModel):
     size: int = 0
     codec: str = ""
     poster_base64: str | None = None
+    collection: str = ""
 
 
 class TakePatch(BaseModel):
@@ -69,9 +87,10 @@ def list_projects(
     request: Request,
     q: str = "",
     host: str = "",
+    collection: str = "",
     user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
-    return {"projects": request.app.state.store.list_projects(user["id"], q=q, host=host)}
+    return {"projects": request.app.state.store.list_projects(user["id"], q=q, host=host, collection=collection)}
 
 
 @router.post("/projects")
@@ -104,6 +123,7 @@ def patch_project(
         description=body.description,
         tags=body.tags,
         pinned=body.pinned,
+        collections=body.collections,
         via=via,
     )
     return {"project": p}
@@ -118,6 +138,74 @@ def delete_project(
     user, via = writer
     request.app.state.store.delete_project(user["id"], project_id, via=via)
     return {"ok": True}
+
+
+@router.get("/collections")
+def list_collections(request: Request, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    return {"collections": request.app.state.store.list_collections(user["id"])}
+
+
+@router.post("/collections")
+def create_collection(
+    body: CollectionIn,
+    request: Request,
+    writer: tuple[dict[str, Any], str] = Depends(require_writer),
+) -> dict[str, Any]:
+    user, via = writer
+    c = request.app.state.store.create_collection(user["id"], body.title, body.description, body.projects, via=via)
+    return {"collection": c}
+
+
+@router.get("/collections/{ref}")
+def get_collection(ref: str, request: Request, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    return {"collection": request.app.state.store.get_collection(user["id"], ref)}
+
+
+@router.patch("/collections/{ref}")
+def patch_collection(
+    ref: str,
+    body: CollectionPatch,
+    request: Request,
+    writer: tuple[dict[str, Any], str] = Depends(require_writer),
+) -> dict[str, Any]:
+    user, via = writer
+    c = request.app.state.store.update_collection(
+        user["id"], ref, title=body.title, description=body.description, projects=body.projects, via=via
+    )
+    return {"collection": c}
+
+
+@router.delete("/collections/{ref}")
+def delete_collection(
+    ref: str,
+    request: Request,
+    writer: tuple[dict[str, Any], str] = Depends(require_writer),
+) -> dict[str, Any]:
+    user, via = writer
+    request.app.state.store.delete_collection(user["id"], ref, via=via)
+    return {"ok": True}
+
+
+@router.post("/collections/{ref}/projects")
+def add_to_collection(
+    ref: str,
+    body: ProjectRefs,
+    request: Request,
+    writer: tuple[dict[str, Any], str] = Depends(require_writer),
+) -> dict[str, Any]:
+    user, via = writer
+    return {"collection": request.app.state.store.add_to_collection(user["id"], ref, body.projects, via=via)}
+
+
+@router.delete("/collections/{ref}/projects/{project_ref}")
+def remove_from_collection(
+    ref: str,
+    project_ref: str,
+    request: Request,
+    writer: tuple[dict[str, Any], str] = Depends(require_writer),
+) -> dict[str, Any]:
+    user, via = writer
+    return {"collection": request.app.state.store.remove_from_collection(user["id"], ref, [project_ref], via=via)}
 
 
 @router.post("/takes/register")
@@ -142,6 +230,7 @@ def register_take(
         size=body.size,
         codec=body.codec,
         poster_base64=body.poster_base64,
+        collection=body.collection,
         via=via,
     )
     return {"take": tk}
@@ -153,6 +242,7 @@ async def upload_take(
     project: str = Form(...),
     label: str = Form(""),
     notes: str = Form(""),
+    collection: str = Form(""),
     file: UploadFile = File(...),
     writer: tuple[dict[str, Any], str] = Depends(require_writer),
 ) -> dict[str, Any]:
@@ -174,6 +264,7 @@ async def upload_take(
             src_path=tmp,
             label=label,
             notes=notes,
+            collection=collection,
             via=via,
         )
         return {"take": tk}
