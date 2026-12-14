@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 HOST="${1:-${REELWELL_HOST:-pc}}"
 DIR="${REELWELL_DIR:-Desktop/reelwell}"
 rsync -az --delete --exclude .git --exclude .venv --exclude __pycache__ --exclude '*.egg-info' --exclude .pytest_cache \
-  --exclude server/.env --exclude brand --exclude docs --exclude site --exclude .github ./ "$HOST:$DIR/"
+  --exclude server/.env --exclude brand --exclude docs --exclude site --exclude .github --exclude android --exclude build ./ "$HOST:$DIR/"
 ssh "$HOST" bash -s -- "$DIR" "${REELWELL_PORT:-8880}" <<'REMOTE'
 set -euo pipefail
 mkdir -p /tmp/reelwell-empty

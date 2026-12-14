@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Self-hosted Reelwell servers run plain HTTP over Tailscale / WireGuard. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

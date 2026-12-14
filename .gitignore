@@ -5,3 +5,4 @@ __pycache__/
 server/.env
 data/
 .DS_Store
+build/

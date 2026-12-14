@@ -38,6 +38,11 @@ You render a lot of video now. An agent cuts a launch film, you ask for a tighte
 - **Watch any version.** One player, a version list beside it, and every detail of the take underneath.
 - **Compare in sync.** Put 2 to 4 versions on screen and play, pause and scrub them together, to see what actually changed between cuts.
 
+**On your phone**
+- **An Android app.** Sign in to your server, browse projects and collections, and watch any take stored on the server, full screen in landscape or portrait. Switching versions lands on the same moment in the other cut.
+- **Compare on the go.** Two versions stacked on one clock, scrubbed and stepped together, with a switch for whose sound you hear.
+- **Keep it tidy from anywhere.** Star, rename, annotate and trash takes (with undo), manage collections and API keys, and upload a video from the phone as the next take. The editor stays in the web app.
+
 **Editing**
 - **A timeline that renders with FFmpeg.** Pick clips from any versions in the project, set in and out points, split at the playhead, reorder, change speed (0.25× to 4×) and volume, add text overlays and fades, and normalise loudness to -14 LUFS.
 - **Output is a new version.** The render (H.264 + AAC, 1920×1080, `+faststart`) lands in the same project as the next take. The originals are never touched.
@@ -176,6 +181,8 @@ REELWELL_DATA=./data REELWELL_REGISTRATION=open .venv/bin/reelwell serve --host 
 
 The tests need `ffmpeg` and `ffprobe` on your PATH. `server/deploy.sh <ssh-host>` copies the code to a server, runs the tests inside the new image, and only restarts Reelwell if they pass. `scripts/register_mac_renders.py` registers every MP4 in `~/Documents/Video Editor/Render/` on a Mac as `mac` references, grouped into projects by file name.
 
+The Android app (Kotlin, Jetpack Compose, Android 10 or newer) is in `android/`. It needs JDK 17 or newer and the Android SDK (platform 35). `./build.sh test` runs its unit tests, `./build.sh debug` builds a debug APK, and `./build.sh release` builds a signed one once `./make-key.sh` has made a release key in `android/keystore/` (never committed; back it up, every update must be signed with it).
+
 ```
 reelwell/
   app.py             FastAPI app: REST at /api/v1, MCP at /mcp, web app at /app/
@@ -186,6 +193,7 @@ reelwell/
   mcp_tools.py       the fourteen MCP tools
   web/               the web app (no build step)
 server/              Dockerfile, docker-compose.yml, .env.example, deploy.sh
+android/             the Android app (Kotlin, Jetpack Compose)
 site/                the website (GitHub Pages)
 tests/               end-to-end tests with real FFmpeg
 ```
