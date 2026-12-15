@@ -23,6 +23,7 @@
       <span>Reelwell</span>
     </a>
     <nav class="nav-links" aria-label="Sections">
+      <a href="#film">Film</a>
       <a href="#features">Features</a>
       <a href="#screens">Screens</a>
       <a href="#how">How it works</a>
@@ -96,6 +97,34 @@
           <li>Claude Code</li><li>Codex</li><li>Antigravity</li><li>Any MCP client</li><li>Remotion</li><li>HyperFrames</li><li>FFmpeg</li><li>Docker</li><li>Tailscale</li><li>WireGuard</li><li>Chrome</li><li>Safari</li><li>Android</li><li>iPhone</li>
         </ul>
       </div>
+    </section>
+
+    <section class="section film-section" id="film" aria-label="Reelwell launch film">
+      <p class="kicker">Launch film</p>
+      <h2>One minute in the cutting room.</h2>
+      <p class="sub">Every take grouped by project, compared on one clock, and cut into the next render with FFmpeg.</p>
+      <figure class="film-reel" id="film-reel">
+        <div class="frame film-frame">
+          <div class="film-slate">
+            <span class="film-take">TAKE · LAUNCH FILM</span>
+            <span class="film-tc">01:02 · 1080p</span>
+          </div>
+          <div class="film-stage" id="film-stage">
+            <video id="film-video" controls preload="none" playsinline poster="assets/film-poster.jpg" width="1920" height="1080" aria-label="Reelwell launch film: sixty-two second music-only product demo">
+              <source src="https://github.com/OpenVibes/reelwell/releases/latest/download/Reelwell_demo.mp4" type="video/mp4">
+              <a href="https://github.com/OpenVibes/reelwell/releases/latest/download/Reelwell_demo.mp4">Watch the Reelwell launch film (MP4)</a>
+            </video>
+            <button class="film-play" id="film-play" type="button" aria-label="Play Reelwell launch film">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M7.5 5.2v13.6a1 1 0 0 0 1.52.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 7.5 5.2Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <figcaption class="film-cap">
+          <span>62 seconds, music only · Demo projects and generated test clips.</span>
+          <a href="https://github.com/OpenVibes/reelwell/releases/latest/download/Reelwell_demo.mp4">Open MP4 ↗</a>
+        </figcaption>
+        <p class="film-err" id="film-err" hidden>Film isn’t online yet — <a href="https://github.com/OpenVibes/reelwell/releases/latest/download/Reelwell_demo.mp4">open Reelwell_demo.mp4 directly</a>.</p>
+      </figure>
     </section>
 
     <section class="stats" aria-label="Reelwell in numbers">

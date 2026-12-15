@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/OpenVibes/reelwell/releases/latest/download/Reelwell_demo.mp4">Watch the 62-second launch film (MP4)</a>
+</p>
+
+<p align="center">
   <img src="site/assets/shots/library.webp" width="100%" alt="The Reelwell library: six video projects as poster cards, each with a take count, its length, and a badge saying whether it plays on this server">
 </p>
 

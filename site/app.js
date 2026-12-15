@@ -231,4 +231,22 @@
     }), { threshold: 0.12 });
     rv.forEach((n, i) => { n.style.transitionDelay = (i % 3) * 60 + 'ms'; io.observe(n); });
   }
+
+  /* ---------- launch film ---------- */
+  const filmStage = document.getElementById('film-stage');
+  const filmVideo = document.getElementById('film-video');
+  const filmPlay = document.getElementById('film-play');
+  const filmErr = document.getElementById('film-err');
+  if (filmStage && filmVideo && filmPlay) {
+    const fail = () => { filmStage.classList.remove('playing'); if (filmErr) filmErr.hidden = false; };
+    filmPlay.addEventListener('click', () => {
+      if (filmErr) filmErr.hidden = true;
+      const p = filmVideo.play();
+      if (p && p.catch) p.catch(fail);
+    });
+    filmVideo.addEventListener('play', () => filmStage.classList.add('playing'));
+    filmVideo.addEventListener('ended', () => filmStage.classList.remove('playing'));
+    filmVideo.addEventListener('error', fail);
+    filmVideo.querySelector('source')?.addEventListener('error', fail);
+  }
 })();
