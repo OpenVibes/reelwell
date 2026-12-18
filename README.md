@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://openvibes.github.io/reelwell/"><b>Website</b></a> ·
+  <a href="https://reelwell.servewell.site/"><b>Website</b></a> ·
   <a href="#run-it">Run it</a> ·
   <a href="#connect-your-agents">Connect your agents</a> ·
   <a href="#how-it-works">How it works</a> ·
