@@ -5,12 +5,18 @@ import base64
 import json
 import re
 import shutil
+import threading
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-from . import editor, media
+from . import changes, editor, media, timewords
+from .changes import names
 from .db import DB, Conflict, Invalid, NotFound, jload, now
+from .notify import Notifier
+
+When = dict[str, str]                               # a time range as it was asked for: from, to and by
 
 
 def _slugify(title: str) -> str:
@@ -18,9 +24,28 @@ def _slugify(title: str) -> str:
     return s[:64] or uuid.uuid4().hex[:8]
 
 
+def _times(created: float, updated: float | None) -> dict[str, str | None]:
+    return {"created_at": timewords.iso(created), "updated_at": timewords.iso(updated or created)}
+
+
+def _edits(was: dict[str, Any], said: dict[str, Any], title: str) -> str:
+    """What an edit changed, in words; empty when everything is as it was."""
+    new = {k: v for k, v in said.items() if v != was[k]}
+    if title in new:
+        return f"Renamed, was {was[title]}"
+    for flag, words in (("starred", ("Starred", "No longer starred")), ("pinned", ("Pinned", "No longer pinned"))):
+        if flag in new:
+            return words[0] if new[flag] else words[1]
+    return "Changed the " + " and ".join(new) if new else ""
+
+
 class Store:
-    def __init__(self, db: DB, data: Path, *, host_prefix: str = "", host_mount: Path = Path("/host-media")):
+    def __init__(self, db: DB, data: Path, *, host_prefix: str = "", host_mount: Path = Path("/host-media"),
+                 tz: str = "UTC", notifier: Notifier | None = None):
         self.db = db
+        self.tz = timewords.zone(tz)
+        self.notifier = notifier or Notifier(changes.APP, db.path)
+        self._local = threading.local()
         self.data = data
         self.host_prefix = host_prefix
         self.host_mount = host_mount
@@ -29,13 +54,57 @@ class Store:
         self.posters_dir = data / "posters"
         for d in (self.media_dir, self.renders_dir, self.posters_dir):
             d.mkdir(parents=True, exist_ok=True)
+        changes.fill(db)
 
-    def _log(self, user_id: str, action: str, target: str = "", detail: str = "", via: str = "web") -> None:
-        with self.db.tx() as c:
-            c.execute(
-                "INSERT INTO activity(id, user_id, at, via, action, target, detail) VALUES(?,?,?,?,?,?,?)",
-                (uuid.uuid4().hex[:12], user_id, now(), via, action, target, detail),
-            )
+    @contextmanager
+    def _action(self) -> Iterator[None]:
+        """What somebody does at once: one transaction, however many lines of the log, and one alert."""
+        if getattr(self._local, "lines", None) is not None:
+            yield
+            return
+        self._local.lines = []
+        try:
+            with self.db.tx() as c:
+                yield
+                if self.notifier.enabled:
+                    self._alert(c, self._local.lines)
+        finally:
+            self._local.lines = None
+        self.notifier.wake()
+
+    def _alert(self, c: Any, lines: list[dict[str, Any]]) -> None:
+        """An alert about a new take rather than about the project and the collection that were made for it. Pingdesk
+        belongs to the server's owner, so other accounts' changes stay out of it."""
+        said = [x for x in lines if x["kind"]]
+        x = next((x for x in said if x["kind"].startswith("reelwell.take.")), said[0] if said else None)
+        user = self.db.one("SELECT name, role FROM users WHERE id=?", (x["user_id"],)) if x else None
+        if not user or user["role"] != "owner":
+            return
+        row = changes.out(x, user["name"], self.tz)
+        self.notifier.enqueue(c, kind=row["kind"], object=row["object"], summary=f"{row['title']}: {row['summary']}", actor=row["actor"],
+                              needs="info", priority="low", fetch=changes.fetch(row["kind"], row["object"]), at=row["at"])
+
+    def _log(self, user_id: str, action: str, target: str = "", detail: str = "", via: str = "web", *, obj: str,
+             summary: str, title: str = "") -> None:
+        """Every change passes here. `summary` is for `changes` and never holds a path; without one nothing changed,
+        and only the old list shows the line."""
+        kind = f"{changes.APP}.{changes.OLD[action][0]}" if summary else ""
+        line = {"id": uuid.uuid4().hex[:12], "user_id": user_id, "at": now(), "via": via, "action": action, "target": target,
+                "detail": detail, "kind": kind, "object": obj, "title": title or target, "summary": summary,
+                "who": getattr(via, "who", "")}
+        with self._action(), self.db.tx() as c:
+            c.execute(f"INSERT INTO activity({', '.join(line)}) VALUES({', '.join('?' * len(line))})", tuple(line.values()))
+            self._local.lines.append(line)
+
+    def changes(self, user_id: str, start: str | None = None, end: str | None = None, kinds: Any = None, actor: str | None = None,
+                limit: int = 50, cursor: str | None = None) -> dict[str, Any]:
+        return changes.listing(self.db, self.tz, user_id, start, end, kinds, actor, limit, cursor)
+
+    def _within(self, when: When | None, created: str = "created", updated: str = "updated") -> tuple[str, list[Any]]:
+        """A time range as ` AND …` with its arguments; empty without one."""
+        w = when or {}
+        where, args = timewords.within(w.get("from"), w.get("to"), w.get("by"), self.tz, created, updated)
+        return "".join(f" AND {x}" for x in where), args
 
     def _decorate_take(self, t: dict[str, Any]) -> dict[str, Any]:
         playable_path = media.resolve_playable_path(t, self.data, self.host_prefix, self.host_mount)
@@ -54,6 +123,8 @@ class Store:
             out["availability"] = "missing"
             out["stream_url"] = None
         out["poster_url"] = f"/api/v1/takes/{t['id']}/poster" if t.get("poster_file") else None
+        out["updated"] = t.get("updated") or t["created"]
+        out |= _times(t["created"], t.get("updated"))
         return out
 
     # ------------------------------------------------------------------ projects
@@ -66,7 +137,7 @@ class Store:
         p["hosts"] = sorted({t["host"] for t in takes})
         p["takes"] = takes
         p["collections"] = colls
-        return p
+        return p | _times(r["created"], r["updated"])
 
     def _takes_of(self, project_id: str) -> list[dict[str, Any]]:
         return [
@@ -77,8 +148,10 @@ class Store:
             )
         ]
 
-    def list_projects(self, user_id: str, q: str = "", host: str = "", collection: str = "") -> list[dict[str, Any]]:
-        rows = self.db.q("SELECT * FROM projects WHERE user_id=? ORDER BY pinned DESC, updated DESC", (user_id,))
+    def list_projects(self, user_id: str, q: str = "", host: str = "", collection: str = "",
+                      when: When | None = None) -> list[dict[str, Any]]:
+        cond, args = self._within(when)
+        rows = self.db.q(f"SELECT * FROM projects WHERE user_id=?{cond} ORDER BY pinned DESC, updated DESC", (user_id, *args))
         if collection.strip():
             c = self._find_collection(user_id, collection)
             members = {r["project_id"] for r in self.db.q("SELECT project_id FROM collection_items WHERE collection_id=?", (c["id"],))}
@@ -104,6 +177,21 @@ class Store:
                     continue
             out.append(self._project_dict(r, takes, colls))
         return out
+
+    def list_takes(self, user_id: str, project: str = "", when: When | None = None, limit: int = 50,
+                   take: str = "") -> list[dict[str, Any]]:
+        """Takes of one project or of all of them, newest first, each with its project's title."""
+        cond, args = self._within(when, "t.created", "COALESCE(t.updated, t.created)")
+        if project.strip():
+            cond, args = cond + " AND t.project_id=?", [*args, self._find_project_row(user_id, project)["id"]]
+        if take:
+            cond, args = cond + " AND t.id=?", [*args, take]
+        rows = self.db.q("SELECT t.*, p.title AS project_title FROM takes t JOIN projects p ON p.id=t.project_id WHERE t.user_id=? "
+                         f"AND t.trashed IS NULL{cond} ORDER BY t.created DESC LIMIT ?", (user_id, *args, max(1, min(200, limit))))
+        return [self._decorate_take(r) for r in rows]
+
+    def _title_of(self, project_id: str) -> str:
+        return self.db.val("SELECT title FROM projects WHERE id=?", (project_id,), "")
 
     def _find_project_row(self, user_id: str, project_ref: str) -> dict[str, Any]:
         # An id, a slug, or the title (any case).
@@ -140,12 +228,12 @@ class Store:
         pid = uuid.uuid4().hex[:12]
         t = now()
         clean_tags = sorted({x.strip().lower() for x in (tags or []) if x.strip()})
-        with self.db.tx() as c:
+        with self._action(), self.db.tx() as c:
             c.execute(
                 "INSERT INTO projects(id, user_id, slug, title, description, tags, pinned, created, updated) VALUES(?,?,?,?,?,?,0,?,?)",
                 (pid, user_id, slug, title, description.strip(), json.dumps(clean_tags), t, t),
             )
-        self._log(user_id, "Created project", title, f"slug: {slug}", via=via)
+            self._log(user_id, "Created project", title, f"slug: {slug}", via=via, obj=f"project:{pid}", summary="New project")
         return self.get_project(user_id, pid)
 
     def find_or_create_project(self, user_id: str, title_or_id: str, via: str = "web") -> dict[str, Any]:
@@ -173,34 +261,31 @@ class Store:
         via: str = "web",
     ) -> dict[str, Any]:
         p = self.get_project(user_id, project_id)
-        if collections is not None:
-            self.set_project_collections(user_id, p["id"], collections, via=via)
-        sets: list[str] = ["updated=?"]
-        vals: list[Any] = [now()]
+        said: dict[str, Any] = {}
         if title is not None and title.strip():
-            sets.append("title=?")
-            vals.append(title.strip())
+            said["title"] = title.strip()
         if description is not None:
-            sets.append("description=?")
-            vals.append(description.strip())
+            said["description"] = description.strip()
         if tags is not None:
-            clean = sorted({x.strip().lower() for x in tags if x.strip()})
-            sets.append("tags=?")
-            vals.append(json.dumps(clean))
+            said["tags"] = sorted({x.strip().lower() for x in tags if x.strip()})
         if pinned is not None:
-            sets.append("pinned=?")
-            vals.append(1 if pinned else 0)
-        vals.append(p["id"])
-        with self.db.tx() as c:
-            c.execute(f"UPDATE projects SET {', '.join(sets)} WHERE id=?", tuple(vals))
-        self._log(user_id, "Updated project", title or p["title"], via=via)
+            said["pinned"] = bool(pinned)
+        row = said | ({"tags": json.dumps(said["tags"])} if "tags" in said else {}) | {"updated": now()}
+        with self._action(), self.db.tx() as c:
+            if collections is not None:
+                self.set_project_collections(user_id, p["id"], collections, via=via)
+            c.execute(f"UPDATE projects SET {', '.join(f'{k}=?' for k in row)} WHERE id=?", (*row.values(), p["id"]))
+            self._log(user_id, "Updated project", title or p["title"], via=via, obj=f"project:{p['id']}",
+                      title=said.get("title", p["title"]), summary=_edits(p, said, "title"))
         return self.get_project(user_id, p["id"])
 
     def delete_project(self, user_id: str, project_id: str, via: str = "web") -> None:
         p = self.get_project(user_id, project_id)
-        with self.db.tx() as c:
+        n = p["take_count"]
+        with self._action(), self.db.tx() as c:
             c.execute("DELETE FROM projects WHERE id=? AND user_id=?", (p["id"], user_id))
-        self._log(user_id, "Deleted project", p["title"], via=via)
+            self._log(user_id, "Deleted project", p["title"], via=via, obj=f"project:{p['id']}",
+                      summary=f"Deleted with {n} take{'' if n == 1 else 's'}" if n else "Deleted")
 
     # ------------------------------------------------------------------ collections
     def _collections_by_project(self, user_id: str) -> dict[str, list[dict[str, Any]]]:
@@ -246,10 +331,11 @@ class Store:
         out["project_count"] = len(projs)
         out["take_count"] = takes
         out["covers"] = covers
-        return out
+        return out | _times(c["created"], c["updated"])
 
-    def list_collections(self, user_id: str) -> list[dict[str, Any]]:
-        rows = self.db.q("SELECT * FROM collections WHERE user_id=? ORDER BY lower(title)", (user_id,))
+    def list_collections(self, user_id: str, when: When | None = None) -> list[dict[str, Any]]:
+        cond, args = self._within(when)
+        rows = self.db.q(f"SELECT * FROM collections WHERE user_id=?{cond} ORDER BY lower(title)", (user_id, *args))
         return [self._collection_summary(r) for r in rows]
 
     def get_collection(self, user_id: str, ref: str) -> dict[str, Any]:
@@ -277,14 +363,14 @@ class Store:
             n += 1
         cid = uuid.uuid4().hex[:12]
         t = now()
-        with self.db.tx() as c:
+        with self._action(), self.db.tx() as c:
             c.execute(
                 "INSERT INTO collections(id, user_id, slug, title, description, created, updated) VALUES(?,?,?,?,?,?,?)",
                 (cid, user_id, slug, title, description.strip(), t, t),
             )
-        self._log(user_id, "Created collection", title, f"slug: {slug}", via=via)
-        if projects:
-            self.add_to_collection(user_id, cid, projects, via=via)
+            self._log(user_id, "Created collection", title, f"slug: {slug}", via=via, obj=f"collection:{cid}", summary="New collection")
+            if projects:
+                self.add_to_collection(user_id, cid, projects, via=via)
         return self.get_collection(user_id, cid)
 
     def find_or_create_collection(self, user_id: str, ref: str, via: str = "web") -> dict[str, Any]:
@@ -322,60 +408,74 @@ class Store:
             new_ids = list(dict.fromkeys(self._find_project_row(user_id, p)["id"] for p in projects))
         vals.append(col["id"])
         t = now()
-        with self.db.tx() as c:
+        said = {k: v.strip() for k, v in (("title", title), ("description", description)) if v is not None and (v.strip() or k != "title")}
+        with self._action(), self.db.tx() as c:
             c.execute(f"UPDATE collections SET {', '.join(sets)} WHERE id=?", tuple(vals))
+            summary = _edits(col, said, "title")
             if new_ids is not None:
                 keep = set(new_ids)
-                for r in c.execute("SELECT project_id FROM collection_items WHERE collection_id=?", (col["id"],)).fetchall():
+                had = c.execute("SELECT project_id FROM collection_items WHERE collection_id=?", (col["id"],)).fetchall()
+                if not summary and {r[0] for r in had} != keep:
+                    summary = f"Now {len(keep)} project{'' if len(keep) == 1 else 's'}"
+                for r in had:
                     if r[0] not in keep:
                         c.execute("DELETE FROM collection_items WHERE collection_id=? AND project_id=?", (col["id"], r[0]))
                 for pid in new_ids:
                     c.execute("INSERT OR IGNORE INTO collection_items(collection_id, project_id, added) VALUES(?,?,?)", (col["id"], pid, t))
-        detail = f"{len(new_ids)} project(s)" if new_ids is not None else ""
-        self._log(user_id, "Updated collection", (title or "").strip() or col["title"], detail, via=via)
+            detail = f"{len(new_ids)} project(s)" if new_ids is not None else ""
+            self._log(user_id, "Updated collection", (title or "").strip() or col["title"], detail, via=via,
+                      obj=f"collection:{col['id']}", summary=summary)
         return self.get_collection(user_id, col["id"])
 
     def delete_collection(self, user_id: str, ref: str, via: str = "web") -> None:
         col = self._find_collection(user_id, ref)
-        with self.db.tx() as c:
+        with self._action(), self.db.tx() as c:
             c.execute("DELETE FROM collections WHERE id=? AND user_id=?", (col["id"], user_id))
-        self._log(user_id, "Deleted collection", col["title"], "its projects were kept", via=via)
+            self._log(user_id, "Deleted collection", col["title"], "its projects were kept", via=via,
+                      obj=f"collection:{col['id']}", summary="Deleted, its projects were kept")
 
     def add_to_collection(self, user_id: str, ref: str, projects: list[str], *, create: bool = False, via: str = "web") -> dict[str, Any]:
-        col = self.find_or_create_collection(user_id, ref, via=via) if create else self._find_collection(user_id, ref)
-        rows = [self._find_project_row(user_id, p) for p in projects]
-        t = now()
-        with self.db.tx() as c:
+        with self._action(), self.db.tx() as c:
+            col = self.find_or_create_collection(user_id, ref, via=via) if create else self._find_collection(user_id, ref)
+            rows = [self._find_project_row(user_id, p) for p in projects]
+            t, new = now(), []
             for r in rows:
-                c.execute("INSERT OR IGNORE INTO collection_items(collection_id, project_id, added) VALUES(?,?,?)", (col["id"], r["id"], t))
+                done = c.execute("INSERT OR IGNORE INTO collection_items(collection_id, project_id, added) VALUES(?,?,?)", (col["id"], r["id"], t))
+                new += [r["title"]] if done.rowcount else []
             c.execute("UPDATE collections SET updated=? WHERE id=?", (t, col["id"]))
-        if rows:
-            self._log(user_id, "Added to collection", col["title"], ", ".join(r["title"] for r in rows), via=via)
+            if rows:
+                self._log(user_id, "Added to collection", col["title"], ", ".join(r["title"] for r in rows), via=via,
+                          obj=f"collection:{col['id']}", summary=f"Added {names(new)}" if new else "")
         return self.get_collection(user_id, col["id"])
 
     def remove_from_collection(self, user_id: str, ref: str, projects: list[str], via: str = "web") -> dict[str, Any]:
         col = self._find_collection(user_id, ref)
         rows = [self._find_project_row(user_id, p) for p in projects]
-        with self.db.tx() as c:
+        with self._action(), self.db.tx() as c:
+            gone: list[str] = []
             for r in rows:
-                c.execute("DELETE FROM collection_items WHERE collection_id=? AND project_id=?", (col["id"], r["id"]))
+                done = c.execute("DELETE FROM collection_items WHERE collection_id=? AND project_id=?", (col["id"], r["id"]))
+                gone += [r["title"]] if done.rowcount else []
             c.execute("UPDATE collections SET updated=? WHERE id=?", (now(), col["id"]))
-        if rows:
-            self._log(user_id, "Removed from collection", col["title"], ", ".join(r["title"] for r in rows), via=via)
+            if rows:
+                self._log(user_id, "Removed from collection", col["title"], ", ".join(r["title"] for r in rows), via=via,
+                          obj=f"collection:{col['id']}", summary=f"Took out {names(gone)}" if gone else "")
         return self.get_collection(user_id, col["id"])
 
     def set_project_collections(self, user_id: str, project_ref: str, collections: list[str], via: str = "web") -> None:
         p = self._find_project_row(user_id, project_ref)
         ids = list(dict.fromkeys(self._find_collection(user_id, c)["id"] for c in collections))
+        had = {x["id"] for x in self._collections_by_project(user_id).get(p["id"], [])}
         t = now()
-        with self.db.tx() as c:
+        with self._action(), self.db.tx() as c:
             c.execute(
                 "DELETE FROM collection_items WHERE project_id=? AND collection_id IN (SELECT id FROM collections WHERE user_id=?)",
                 (p["id"], user_id),
             )
             for cid in ids:
                 c.execute("INSERT INTO collection_items(collection_id, project_id, added) VALUES(?,?,?)", (cid, p["id"], t))
-        self._log(user_id, "Set collections", p["title"], f"{len(ids)} collection(s)", via=via)
+            self._log(user_id, "Set collections", p["title"], f"{len(ids)} collection(s)", via=via, obj=f"project:{p['id']}",
+                      summary=f"Now in {len(ids)} collection{'' if len(ids) == 1 else 's'}" if set(ids) != had else "")
 
     # ------------------------------------------------------------------ takes (versions)
     def get_take(self, user_id: str, take_id: str) -> dict[str, Any]:
@@ -419,10 +519,9 @@ class Store:
         if not path.strip() and not stored_file.strip():
             raise Invalid("Provide a file path on the host or upload a video file.")
 
-        proj = self.find_or_create_project(user_id, project, via=via)
+        if not project.strip():
+            raise Invalid("Project name or ID is required.")
         tid = uuid.uuid4().hex[:12]
-        next_ver = int(self.db.val("SELECT MAX(version_num) FROM takes WHERE project_id=?", (proj["id"],), 0)) + 1
-        final_label = label.strip() or f"v{next_ver}"
 
         # Probe real file if readable on this server
         probe_target = media.resolve_playable_path(
@@ -455,26 +554,30 @@ class Store:
             if media.make_poster(probe_target, pf, at_sec=seek):
                 poster_rel = f"posters/{tid}.jpg"
 
-        t = now()
-        with self.db.tx() as c:
+        # Reading the file took its time; from here on it is one transaction.
+        with self._action(), self.db.tx() as c:
+            proj = self.find_or_create_project(user_id, project, via=via)
+            next_ver = int(self.db.val("SELECT MAX(version_num) FROM takes WHERE project_id=?", (proj["id"],), 0)) + 1
+            final_label = label.strip() or f"v{next_ver}"
+            t = now()
             c.execute(
                 """INSERT INTO takes(
                    id, project_id, user_id, version_num, label, host, path, stored_file, poster_file,
                    duration, width, height, fps, size, codec, notes, source_tool, parent_take_id,
-                   edit_spec, starred, via, created
-                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)""",
+                   edit_spec, starred, via, created, updated
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)""",
                 (
                     tid, proj["id"], user_id, next_ver, final_label, host, path.strip(), stored_file.strip(),
                     poster_rel, float(duration), int(width), int(height), float(fps), int(size), codec.strip(),
                     notes.strip(), source_tool.strip(), parent_take_id,
-                    json.dumps(edit_spec) if edit_spec else None, via, t,
+                    json.dumps(edit_spec) if edit_spec else None, via, t, t,
                 ),
             )
             c.execute("UPDATE projects SET updated=? WHERE id=?", (t, proj["id"]))
-
-        self._log(user_id, "Added take", f"{proj['title']} · {final_label}", f"{host}:{path or stored_file}", via=via)
-        if collection.strip():
-            self.add_to_collection(user_id, collection, [proj["id"]], create=True, via=via)
+            self._log(user_id, "Added take", f"{proj['title']} · {final_label}", f"{host}:{path or stored_file}", via=via,
+                      obj=f"take:{tid}", summary=f"New take, version {next_ver}")
+            if collection.strip():
+                self.add_to_collection(user_id, collection, [proj["id"]], create=True, via=via)
         return self.get_take(user_id, tid)
 
     def upload_take(
@@ -521,42 +624,48 @@ class Store:
         via: str = "web",
     ) -> dict[str, Any]:
         tk = self.get_take(user_id, take_id)
-        sets: list[str] = []
-        vals: list[Any] = []
+        said: dict[str, Any] = {}
         if label is not None and label.strip():
-            sets.append("label=?")
-            vals.append(label.strip())
+            said["label"] = label.strip()
         if notes is not None:
-            sets.append("notes=?")
-            vals.append(notes.strip())
+            said["notes"] = notes.strip()
         if starred is not None:
-            sets.append("starred=?")
-            vals.append(1 if starred else 0)
+            said["starred"] = bool(starred)
+        summary = _edits(tk, said, "label")
+        row = dict(said)
+        project = self._title_of(tk["project_id"])
         if project_id is not None:
             target_proj = self.get_project(user_id, project_id)
             next_v = int(self.db.val("SELECT MAX(version_num) FROM takes WHERE project_id=?", (target_proj["id"],), 0)) + 1
-            sets.extend(["project_id=?", "version_num=?"])
-            vals.extend([target_proj["id"], next_v])
-        if sets:
-            vals.append(tk["id"])
-            with self.db.tx() as c:
-                c.execute(f"UPDATE takes SET {', '.join(sets)} WHERE id=?", tuple(vals))
-            self._log(user_id, "Updated take", label or tk["label"], via=via)
+            row |= {"project_id": target_proj["id"], "version_num": next_v}
+            if target_proj["id"] != tk["project_id"]:
+                summary, project = f"Moved, was in {project}", target_proj["title"]
+            else:
+                summary = summary or f"Now version {next_v}"
+        if row:
+            row |= {"updated": now()} if summary else {}
+            with self._action(), self.db.tx() as c:
+                c.execute(f"UPDATE takes SET {', '.join(f'{k}=?' for k in row)} WHERE id=?", (*row.values(), tk["id"]))
+                self._log(user_id, "Updated take", label or tk["label"], via=via, obj=f"take:{tk['id']}",
+                          title=f"{project} · {said.get('label', tk['label'])}", summary=summary)
         return self.get_take(user_id, tk["id"])
 
     def delete_take(self, user_id: str, take_id: str, via: str = "web") -> None:
         tk = self.get_take(user_id, take_id)
-        with self.db.tx() as c:
-            c.execute("UPDATE takes SET trashed=? WHERE id=? AND user_id=?", (now(), tk["id"], user_id))
-        self._log(user_id, "Trashed take", tk["label"], f"id: {tk['id']}", via=via)
+        t = now()
+        with self._action(), self.db.tx() as c:
+            c.execute("UPDATE takes SET trashed=?, updated=? WHERE id=? AND user_id=?", (t, t, tk["id"], user_id))
+            self._log(user_id, "Trashed take", tk["label"], f"id: {tk['id']}", via=via, obj=f"take:{tk['id']}",
+                      title=f"{self._title_of(tk['project_id'])} · {tk['label']}", summary="Moved to the trash")
 
     def restore_take(self, user_id: str, take_id: str, via: str = "web") -> dict[str, Any]:
         r = self.db.one("SELECT * FROM takes WHERE id=? AND user_id=?", (take_id, user_id))
         if not r:
             raise NotFound("Take not found.")
-        with self.db.tx() as c:
-            c.execute("UPDATE takes SET trashed=NULL WHERE id=?", (take_id,))
-        self._log(user_id, "Restored take", r["label"], via=via)
+        with self._action(), self.db.tx() as c:
+            c.execute("UPDATE takes SET trashed=NULL, updated=? WHERE id=?", (now() if r["trashed"] else r["updated"], take_id))
+            self._log(user_id, "Restored take", r["label"], via=via, obj=f"take:{take_id}",
+                      title=f"{self._title_of(r['project_id'])} · {r['label']}", summary="Back from the trash" if r["trashed"] else "")
         return self.get_take(user_id, take_id)
 
     def render_edit(
@@ -588,8 +697,9 @@ class Store:
             via=via,
         )
 
-    def recent_activity(self, user_id: str, limit: int = 50) -> list[dict[str, Any]]:
+    def recent_activity(self, user_id: str, limit: int = 50, when: When | None = None) -> list[dict[str, Any]]:
+        where, args = timewords.within((when or {}).get("from"), (when or {}).get("to"), tz=self.tz, created="at")
         return self.db.q(
-            "SELECT id, at, via, action, target, detail FROM activity WHERE user_id=? ORDER BY at DESC LIMIT ?",
-            (user_id, max(1, min(200, limit))),
+            f"SELECT id, at, via, action, target, detail FROM activity WHERE {' AND '.join(['user_id=?', *where])} ORDER BY at DESC LIMIT ?",
+            (user_id, *args, max(1, min(200, limit))),
         )

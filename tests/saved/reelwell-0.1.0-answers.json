@@ -1,0 +1,1173 @@
+{
+ "now": 1796109600.0,
+ "ids": {
+  "p1": "8f98aca3787b",
+  "p2": "cacbfc30f1e4",
+  "p3": "48ba3d29e4d6",
+  "t1": "37527f7393dc",
+  "t2": "457e3811e08a",
+  "t3": "740fee9bc92d",
+  "k": "2b06bf849af9"
+ },
+ "rest": {
+  "/projects": {
+   "projects": [
+    {
+     "id": "8f98aca3787b",
+     "user_id": "86b6bfab6ff0",
+     "slug": "moss-film",
+     "title": "Moss, the film",
+     "description": "Growing in a tray",
+     "tags": [
+      "moss"
+     ],
+     "pinned": true,
+     "created": 1796100000.0,
+     "updated": 1796102400.0,
+     "take_count": 1,
+     "latest": {
+      "id": "457e3811e08a",
+      "project_id": "8f98aca3787b",
+      "user_id": "86b6bfab6ff0",
+      "version_num": 2,
+      "label": "v2",
+      "host": "pc",
+      "path": "/home/you/renders/moss_v2.mp4",
+      "stored_file": "",
+      "poster_file": "",
+      "duration": 12.5,
+      "width": 1280,
+      "height": 720,
+      "fps": 24.0,
+      "size": 1000,
+      "codec": "h264",
+      "notes": "Slower",
+      "source_tool": "remotion",
+      "parent_take_id": null,
+      "edit_spec": null,
+      "starred": false,
+      "via": "web",
+      "created": 1796101200.0,
+      "trashed": null,
+      "playable": false,
+      "availability": "missing",
+      "stream_url": null,
+      "poster_url": null
+     },
+     "hosts": [
+      "pc"
+     ],
+     "takes": [
+      {
+       "id": "457e3811e08a",
+       "project_id": "8f98aca3787b",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 2,
+       "label": "v2",
+       "host": "pc",
+       "path": "/home/you/renders/moss_v2.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 12.5,
+       "width": 1280,
+       "height": 720,
+       "fps": 24.0,
+       "size": 1000,
+       "codec": "h264",
+       "notes": "Slower",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "web",
+       "created": 1796101200.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "missing",
+       "stream_url": null,
+       "poster_url": null
+      }
+     ],
+     "collections": [
+      {
+       "id": "2b06bf849af9",
+       "slug": "launch-films",
+       "title": "Films"
+      }
+     ]
+    },
+    {
+     "id": "cacbfc30f1e4",
+     "user_id": "86b6bfab6ff0",
+     "slug": "beach-day",
+     "title": "Beach day",
+     "description": "",
+     "tags": [],
+     "pinned": false,
+     "created": 1796101800.0,
+     "updated": 1796107800.0,
+     "take_count": 1,
+     "latest": {
+      "id": "740fee9bc92d",
+      "project_id": "cacbfc30f1e4",
+      "user_id": "86b6bfab6ff0",
+      "version_num": 1,
+      "label": "Holiday",
+      "host": "mac",
+      "path": "/Users/you/Movies/beach.mp4",
+      "stored_file": "",
+      "poster_file": "",
+      "duration": 0.0,
+      "width": 0,
+      "height": 0,
+      "fps": 0.0,
+      "size": 0,
+      "codec": "",
+      "notes": "",
+      "source_tool": "remotion",
+      "parent_take_id": null,
+      "edit_spec": null,
+      "starred": false,
+      "via": "mcp",
+      "created": 1796101800.0,
+      "trashed": null,
+      "playable": false,
+      "availability": "mac_only",
+      "stream_url": null,
+      "poster_url": null
+     },
+     "hosts": [
+      "mac"
+     ],
+     "takes": [
+      {
+       "id": "740fee9bc92d",
+       "project_id": "cacbfc30f1e4",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 1,
+       "label": "Holiday",
+       "host": "mac",
+       "path": "/Users/you/Movies/beach.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 0.0,
+       "width": 0,
+       "height": 0,
+       "fps": 0.0,
+       "size": 0,
+       "codec": "",
+       "notes": "",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "mcp",
+       "created": 1796101800.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "mac_only",
+       "stream_url": null,
+       "poster_url": null
+      }
+     ],
+     "collections": [
+      {
+       "id": "2b06bf849af9",
+       "slug": "launch-films",
+       "title": "Films"
+      }
+     ]
+    }
+   ]
+  },
+  "/projects?q=moss": {
+   "projects": [
+    {
+     "id": "8f98aca3787b",
+     "user_id": "86b6bfab6ff0",
+     "slug": "moss-film",
+     "title": "Moss, the film",
+     "description": "Growing in a tray",
+     "tags": [
+      "moss"
+     ],
+     "pinned": true,
+     "created": 1796100000.0,
+     "updated": 1796102400.0,
+     "take_count": 1,
+     "latest": {
+      "id": "457e3811e08a",
+      "project_id": "8f98aca3787b",
+      "user_id": "86b6bfab6ff0",
+      "version_num": 2,
+      "label": "v2",
+      "host": "pc",
+      "path": "/home/you/renders/moss_v2.mp4",
+      "stored_file": "",
+      "poster_file": "",
+      "duration": 12.5,
+      "width": 1280,
+      "height": 720,
+      "fps": 24.0,
+      "size": 1000,
+      "codec": "h264",
+      "notes": "Slower",
+      "source_tool": "remotion",
+      "parent_take_id": null,
+      "edit_spec": null,
+      "starred": false,
+      "via": "web",
+      "created": 1796101200.0,
+      "trashed": null,
+      "playable": false,
+      "availability": "missing",
+      "stream_url": null,
+      "poster_url": null
+     },
+     "hosts": [
+      "pc"
+     ],
+     "takes": [
+      {
+       "id": "457e3811e08a",
+       "project_id": "8f98aca3787b",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 2,
+       "label": "v2",
+       "host": "pc",
+       "path": "/home/you/renders/moss_v2.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 12.5,
+       "width": 1280,
+       "height": 720,
+       "fps": 24.0,
+       "size": 1000,
+       "codec": "h264",
+       "notes": "Slower",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "web",
+       "created": 1796101200.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "missing",
+       "stream_url": null,
+       "poster_url": null
+      }
+     ],
+     "collections": [
+      {
+       "id": "2b06bf849af9",
+       "slug": "launch-films",
+       "title": "Films"
+      }
+     ]
+    }
+   ]
+  },
+  "/projects?host=mac": {
+   "projects": [
+    {
+     "id": "cacbfc30f1e4",
+     "user_id": "86b6bfab6ff0",
+     "slug": "beach-day",
+     "title": "Beach day",
+     "description": "",
+     "tags": [],
+     "pinned": false,
+     "created": 1796101800.0,
+     "updated": 1796107800.0,
+     "take_count": 1,
+     "latest": {
+      "id": "740fee9bc92d",
+      "project_id": "cacbfc30f1e4",
+      "user_id": "86b6bfab6ff0",
+      "version_num": 1,
+      "label": "Holiday",
+      "host": "mac",
+      "path": "/Users/you/Movies/beach.mp4",
+      "stored_file": "",
+      "poster_file": "",
+      "duration": 0.0,
+      "width": 0,
+      "height": 0,
+      "fps": 0.0,
+      "size": 0,
+      "codec": "",
+      "notes": "",
+      "source_tool": "remotion",
+      "parent_take_id": null,
+      "edit_spec": null,
+      "starred": false,
+      "via": "mcp",
+      "created": 1796101800.0,
+      "trashed": null,
+      "playable": false,
+      "availability": "mac_only",
+      "stream_url": null,
+      "poster_url": null
+     },
+     "hosts": [
+      "mac"
+     ],
+     "takes": [
+      {
+       "id": "740fee9bc92d",
+       "project_id": "cacbfc30f1e4",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 1,
+       "label": "Holiday",
+       "host": "mac",
+       "path": "/Users/you/Movies/beach.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 0.0,
+       "width": 0,
+       "height": 0,
+       "fps": 0.0,
+       "size": 0,
+       "codec": "",
+       "notes": "",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "mcp",
+       "created": 1796101800.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "mac_only",
+       "stream_url": null,
+       "poster_url": null
+      }
+     ],
+     "collections": [
+      {
+       "id": "2b06bf849af9",
+       "slug": "launch-films",
+       "title": "Films"
+      }
+     ]
+    }
+   ]
+  },
+  "/projects?collection=films": {
+   "projects": [
+    {
+     "id": "8f98aca3787b",
+     "user_id": "86b6bfab6ff0",
+     "slug": "moss-film",
+     "title": "Moss, the film",
+     "description": "Growing in a tray",
+     "tags": [
+      "moss"
+     ],
+     "pinned": true,
+     "created": 1796100000.0,
+     "updated": 1796102400.0,
+     "take_count": 1,
+     "latest": {
+      "id": "457e3811e08a",
+      "project_id": "8f98aca3787b",
+      "user_id": "86b6bfab6ff0",
+      "version_num": 2,
+      "label": "v2",
+      "host": "pc",
+      "path": "/home/you/renders/moss_v2.mp4",
+      "stored_file": "",
+      "poster_file": "",
+      "duration": 12.5,
+      "width": 1280,
+      "height": 720,
+      "fps": 24.0,
+      "size": 1000,
+      "codec": "h264",
+      "notes": "Slower",
+      "source_tool": "remotion",
+      "parent_take_id": null,
+      "edit_spec": null,
+      "starred": false,
+      "via": "web",
+      "created": 1796101200.0,
+      "trashed": null,
+      "playable": false,
+      "availability": "missing",
+      "stream_url": null,
+      "poster_url": null
+     },
+     "hosts": [
+      "pc"
+     ],
+     "takes": [
+      {
+       "id": "457e3811e08a",
+       "project_id": "8f98aca3787b",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 2,
+       "label": "v2",
+       "host": "pc",
+       "path": "/home/you/renders/moss_v2.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 12.5,
+       "width": 1280,
+       "height": 720,
+       "fps": 24.0,
+       "size": 1000,
+       "codec": "h264",
+       "notes": "Slower",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "web",
+       "created": 1796101200.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "missing",
+       "stream_url": null,
+       "poster_url": null
+      }
+     ],
+     "collections": [
+      {
+       "id": "2b06bf849af9",
+       "slug": "launch-films",
+       "title": "Films"
+      }
+     ]
+    },
+    {
+     "id": "cacbfc30f1e4",
+     "user_id": "86b6bfab6ff0",
+     "slug": "beach-day",
+     "title": "Beach day",
+     "description": "",
+     "tags": [],
+     "pinned": false,
+     "created": 1796101800.0,
+     "updated": 1796107800.0,
+     "take_count": 1,
+     "latest": {
+      "id": "740fee9bc92d",
+      "project_id": "cacbfc30f1e4",
+      "user_id": "86b6bfab6ff0",
+      "version_num": 1,
+      "label": "Holiday",
+      "host": "mac",
+      "path": "/Users/you/Movies/beach.mp4",
+      "stored_file": "",
+      "poster_file": "",
+      "duration": 0.0,
+      "width": 0,
+      "height": 0,
+      "fps": 0.0,
+      "size": 0,
+      "codec": "",
+      "notes": "",
+      "source_tool": "remotion",
+      "parent_take_id": null,
+      "edit_spec": null,
+      "starred": false,
+      "via": "mcp",
+      "created": 1796101800.0,
+      "trashed": null,
+      "playable": false,
+      "availability": "mac_only",
+      "stream_url": null,
+      "poster_url": null
+     },
+     "hosts": [
+      "mac"
+     ],
+     "takes": [
+      {
+       "id": "740fee9bc92d",
+       "project_id": "cacbfc30f1e4",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 1,
+       "label": "Holiday",
+       "host": "mac",
+       "path": "/Users/you/Movies/beach.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 0.0,
+       "width": 0,
+       "height": 0,
+       "fps": 0.0,
+       "size": 0,
+       "codec": "",
+       "notes": "",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "mcp",
+       "created": 1796101800.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "mac_only",
+       "stream_url": null,
+       "poster_url": null
+      }
+     ],
+     "collections": [
+      {
+       "id": "2b06bf849af9",
+       "slug": "launch-films",
+       "title": "Films"
+      }
+     ]
+    }
+   ]
+  },
+  "/projects/8f98aca3787b": {
+   "project": {
+    "id": "8f98aca3787b",
+    "user_id": "86b6bfab6ff0",
+    "slug": "moss-film",
+    "title": "Moss, the film",
+    "description": "Growing in a tray",
+    "tags": [
+     "moss"
+    ],
+    "pinned": true,
+    "created": 1796100000.0,
+    "updated": 1796102400.0,
+    "take_count": 1,
+    "latest": {
+     "id": "457e3811e08a",
+     "project_id": "8f98aca3787b",
+     "user_id": "86b6bfab6ff0",
+     "version_num": 2,
+     "label": "v2",
+     "host": "pc",
+     "path": "/home/you/renders/moss_v2.mp4",
+     "stored_file": "",
+     "poster_file": "",
+     "duration": 12.5,
+     "width": 1280,
+     "height": 720,
+     "fps": 24.0,
+     "size": 1000,
+     "codec": "h264",
+     "notes": "Slower",
+     "source_tool": "remotion",
+     "parent_take_id": null,
+     "edit_spec": null,
+     "starred": false,
+     "via": "web",
+     "created": 1796101200.0,
+     "trashed": null,
+     "playable": false,
+     "availability": "missing",
+     "stream_url": null,
+     "poster_url": null
+    },
+    "hosts": [
+     "pc"
+    ],
+    "takes": [
+     {
+      "id": "457e3811e08a",
+      "project_id": "8f98aca3787b",
+      "user_id": "86b6bfab6ff0",
+      "version_num": 2,
+      "label": "v2",
+      "host": "pc",
+      "path": "/home/you/renders/moss_v2.mp4",
+      "stored_file": "",
+      "poster_file": "",
+      "duration": 12.5,
+      "width": 1280,
+      "height": 720,
+      "fps": 24.0,
+      "size": 1000,
+      "codec": "h264",
+      "notes": "Slower",
+      "source_tool": "remotion",
+      "parent_take_id": null,
+      "edit_spec": null,
+      "starred": false,
+      "via": "web",
+      "created": 1796101200.0,
+      "trashed": null,
+      "playable": false,
+      "availability": "missing",
+      "stream_url": null,
+      "poster_url": null
+     }
+    ],
+    "collections": [
+     {
+      "id": "2b06bf849af9",
+      "slug": "launch-films",
+      "title": "Films"
+     }
+    ]
+   }
+  },
+  "/collections": {
+   "collections": [
+    {
+     "id": "2b06bf849af9",
+     "user_id": "86b6bfab6ff0",
+     "slug": "launch-films",
+     "title": "Films",
+     "description": "Short ones",
+     "created": 1796105400.0,
+     "updated": 1796107200.0,
+     "project_count": 2,
+     "take_count": 2,
+     "covers": []
+    }
+   ]
+  },
+  "/collections/films": {
+   "collection": {
+    "id": "2b06bf849af9",
+    "user_id": "86b6bfab6ff0",
+    "slug": "launch-films",
+    "title": "Films",
+    "description": "Short ones",
+    "created": 1796105400.0,
+    "updated": 1796107200.0,
+    "project_count": 2,
+    "take_count": 2,
+    "covers": [],
+    "projects": [
+     {
+      "id": "8f98aca3787b",
+      "user_id": "86b6bfab6ff0",
+      "slug": "moss-film",
+      "title": "Moss, the film",
+      "description": "Growing in a tray",
+      "tags": [
+       "moss"
+      ],
+      "pinned": true,
+      "created": 1796100000.0,
+      "updated": 1796102400.0,
+      "take_count": 1,
+      "latest": {
+       "id": "457e3811e08a",
+       "project_id": "8f98aca3787b",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 2,
+       "label": "v2",
+       "host": "pc",
+       "path": "/home/you/renders/moss_v2.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 12.5,
+       "width": 1280,
+       "height": 720,
+       "fps": 24.0,
+       "size": 1000,
+       "codec": "h264",
+       "notes": "Slower",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "web",
+       "created": 1796101200.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "missing",
+       "stream_url": null,
+       "poster_url": null
+      },
+      "hosts": [
+       "pc"
+      ],
+      "takes": [
+       {
+        "id": "457e3811e08a",
+        "project_id": "8f98aca3787b",
+        "user_id": "86b6bfab6ff0",
+        "version_num": 2,
+        "label": "v2",
+        "host": "pc",
+        "path": "/home/you/renders/moss_v2.mp4",
+        "stored_file": "",
+        "poster_file": "",
+        "duration": 12.5,
+        "width": 1280,
+        "height": 720,
+        "fps": 24.0,
+        "size": 1000,
+        "codec": "h264",
+        "notes": "Slower",
+        "source_tool": "remotion",
+        "parent_take_id": null,
+        "edit_spec": null,
+        "starred": false,
+        "via": "web",
+        "created": 1796101200.0,
+        "trashed": null,
+        "playable": false,
+        "availability": "missing",
+        "stream_url": null,
+        "poster_url": null
+       }
+      ],
+      "collections": [
+       {
+        "id": "2b06bf849af9",
+        "slug": "launch-films",
+        "title": "Films"
+       }
+      ]
+     },
+     {
+      "id": "cacbfc30f1e4",
+      "user_id": "86b6bfab6ff0",
+      "slug": "beach-day",
+      "title": "Beach day",
+      "description": "",
+      "tags": [],
+      "pinned": false,
+      "created": 1796101800.0,
+      "updated": 1796107800.0,
+      "take_count": 1,
+      "latest": {
+       "id": "740fee9bc92d",
+       "project_id": "cacbfc30f1e4",
+       "user_id": "86b6bfab6ff0",
+       "version_num": 1,
+       "label": "Holiday",
+       "host": "mac",
+       "path": "/Users/you/Movies/beach.mp4",
+       "stored_file": "",
+       "poster_file": "",
+       "duration": 0.0,
+       "width": 0,
+       "height": 0,
+       "fps": 0.0,
+       "size": 0,
+       "codec": "",
+       "notes": "",
+       "source_tool": "remotion",
+       "parent_take_id": null,
+       "edit_spec": null,
+       "starred": false,
+       "via": "mcp",
+       "created": 1796101800.0,
+       "trashed": null,
+       "playable": false,
+       "availability": "mac_only",
+       "stream_url": null,
+       "poster_url": null
+      },
+      "hosts": [
+       "mac"
+      ],
+      "takes": [
+       {
+        "id": "740fee9bc92d",
+        "project_id": "cacbfc30f1e4",
+        "user_id": "86b6bfab6ff0",
+        "version_num": 1,
+        "label": "Holiday",
+        "host": "mac",
+        "path": "/Users/you/Movies/beach.mp4",
+        "stored_file": "",
+        "poster_file": "",
+        "duration": 0.0,
+        "width": 0,
+        "height": 0,
+        "fps": 0.0,
+        "size": 0,
+        "codec": "",
+        "notes": "",
+        "source_tool": "remotion",
+        "parent_take_id": null,
+        "edit_spec": null,
+        "starred": false,
+        "via": "mcp",
+        "created": 1796101800.0,
+        "trashed": null,
+        "playable": false,
+        "availability": "mac_only",
+        "stream_url": null,
+        "poster_url": null
+       }
+      ],
+      "collections": [
+       {
+        "id": "2b06bf849af9",
+        "slug": "launch-films",
+        "title": "Films"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "/takes/457e3811e08a": {
+   "take": {
+    "id": "457e3811e08a",
+    "project_id": "8f98aca3787b",
+    "user_id": "86b6bfab6ff0",
+    "version_num": 2,
+    "label": "v2",
+    "host": "pc",
+    "path": "/home/you/renders/moss_v2.mp4",
+    "stored_file": "",
+    "poster_file": "",
+    "duration": 12.5,
+    "width": 1280,
+    "height": 720,
+    "fps": 24.0,
+    "size": 1000,
+    "codec": "h264",
+    "notes": "Slower",
+    "source_tool": "remotion",
+    "parent_take_id": null,
+    "edit_spec": null,
+    "starred": false,
+    "via": "web",
+    "created": 1796101200.0,
+    "trashed": null,
+    "playable": false,
+    "availability": "missing",
+    "stream_url": null,
+    "poster_url": null
+   }
+  },
+  "/activity": {
+   "activity": [
+    {
+     "id": "5153517c3f35",
+     "at": 1796109600.0,
+     "via": "web",
+     "action": "Deleted collection",
+     "target": "Family",
+     "detail": "its projects were kept"
+    },
+    {
+     "id": "cdd61da03668",
+     "at": 1796109000.0,
+     "via": "web",
+     "action": "Deleted project",
+     "target": "Scrap",
+     "detail": ""
+    },
+    {
+     "id": "e36d8cc8a4cf",
+     "at": 1796108400.0,
+     "via": "api",
+     "action": "Created project",
+     "target": "Scrap",
+     "detail": "slug: scrap"
+    },
+    {
+     "id": "04d5162ab06b",
+     "at": 1796107800.0,
+     "via": "web",
+     "action": "Set collections",
+     "target": "Beach day",
+     "detail": "1 collection(s)"
+    },
+    {
+     "id": "59ea513939e2",
+     "at": 1796107800.0,
+     "via": "web",
+     "action": "Updated project",
+     "target": "Beach day",
+     "detail": ""
+    },
+    {
+     "id": "6f6f3e9c2d3d",
+     "at": 1796107200.0,
+     "via": "web",
+     "action": "Removed from collection",
+     "target": "Films",
+     "detail": "Beach day"
+    },
+    {
+     "id": "a48f9e2ca39c",
+     "at": 1796106600.0,
+     "via": "web",
+     "action": "Added to collection",
+     "target": "Films",
+     "detail": "Beach day"
+    },
+    {
+     "id": "677d2ada7b69",
+     "at": 1796106000.0,
+     "via": "api",
+     "action": "Updated collection",
+     "target": "Films",
+     "detail": ""
+    },
+    {
+     "id": "9ac1fe0df1d6",
+     "at": 1796105400.0,
+     "via": "web",
+     "action": "Created collection",
+     "target": "Launch films",
+     "detail": "slug: launch-films"
+    },
+    {
+     "id": "9b3803241073",
+     "at": 1796105400.0,
+     "via": "web",
+     "action": "Added to collection",
+     "target": "Launch films",
+     "detail": "Moss, the film"
+    },
+    {
+     "id": "0dafc64853fb",
+     "at": 1796104800.0,
+     "via": "web",
+     "action": "Trashed take",
+     "target": "Rough cut",
+     "detail": "id: 37527f7393dc"
+    },
+    {
+     "id": "05f09faa3d10",
+     "at": 1796104200.0,
+     "via": "web",
+     "action": "Restored take",
+     "target": "v2",
+     "detail": ""
+    },
+    {
+     "id": "199e29b07f9b",
+     "at": 1796103600.0,
+     "via": "web",
+     "action": "Trashed take",
+     "target": "v2",
+     "detail": "id: 457e3811e08a"
+    },
+    {
+     "id": "caad0e0733ac",
+     "at": 1796103000.0,
+     "via": "web",
+     "action": "Updated take",
+     "target": "Rough cut",
+     "detail": ""
+    },
+    {
+     "id": "3c9856fb23ac",
+     "at": 1796102400.0,
+     "via": "web",
+     "action": "Updated project",
+     "target": "Moss, the film",
+     "detail": ""
+    },
+    {
+     "id": "f863ae7e8561",
+     "at": 1796101800.0,
+     "via": "mcp",
+     "action": "Created project",
+     "target": "Beach day",
+     "detail": "slug: beach-day"
+    },
+    {
+     "id": "c8f56676a2d2",
+     "at": 1796101800.0,
+     "via": "mcp",
+     "action": "Added take",
+     "target": "Beach day · Holiday",
+     "detail": "mac:/Users/you/Movies/beach.mp4"
+    },
+    {
+     "id": "4d71af270389",
+     "at": 1796101800.0,
+     "via": "mcp",
+     "action": "Created collection",
+     "target": "Family",
+     "detail": "slug: family"
+    },
+    {
+     "id": "2b181bffc450",
+     "at": 1796101800.0,
+     "via": "mcp",
+     "action": "Added to collection",
+     "target": "Family",
+     "detail": "Beach day"
+    },
+    {
+     "id": "e58d440b57d0",
+     "at": 1796101200.0,
+     "via": "web",
+     "action": "Added take",
+     "target": "Moss film · v2",
+     "detail": "pc:/home/you/renders/moss_v2.mp4"
+    },
+    {
+     "id": "1b9a02318410",
+     "at": 1796100600.0,
+     "via": "api",
+     "action": "Added take",
+     "target": "Moss film · First cut",
+     "detail": "pc:/home/you/renders/moss_v1.mp4"
+    },
+    {
+     "id": "dda6f88d18a0",
+     "at": 1796100000.0,
+     "via": "web",
+     "action": "Created project",
+     "target": "Moss film",
+     "detail": "slug: moss-film"
+    }
+   ]
+  },
+  "/activity?limit=3": {
+   "activity": [
+    {
+     "id": "5153517c3f35",
+     "at": 1796109600.0,
+     "via": "web",
+     "action": "Deleted collection",
+     "target": "Family",
+     "detail": "its projects were kept"
+    },
+    {
+     "id": "cdd61da03668",
+     "at": 1796109000.0,
+     "via": "web",
+     "action": "Deleted project",
+     "target": "Scrap",
+     "detail": ""
+    },
+    {
+     "id": "e36d8cc8a4cf",
+     "at": 1796108400.0,
+     "via": "api",
+     "action": "Created project",
+     "target": "Scrap",
+     "detail": "slug: scrap"
+    }
+   ]
+  }
+ },
+ "mcp": [
+  [
+   "list_projects",
+   {},
+   "- **Moss, the film** (`moss-film`, id `8f98aca3787b`): 1 take(s) [pc] · in Films\n- **Beach day** (`beach-day`, id `cacbfc30f1e4`): 1 take(s) [mac] · in Films"
+  ],
+  [
+   "list_projects",
+   {
+    "query": "beach"
+   },
+   "- **Beach day** (`beach-day`, id `cacbfc30f1e4`): 1 take(s) [mac] · in Films"
+  ],
+  [
+   "list_projects",
+   {
+    "collection": "films"
+   },
+   "- **Moss, the film** (`moss-film`, id `8f98aca3787b`): 1 take(s) [pc] · in Films\n- **Beach day** (`beach-day`, id `cacbfc30f1e4`): 1 take(s) [mac] · in Films"
+  ],
+  [
+   "list_collections",
+   {},
+   "- **Films** (`launch-films`, id `2b06bf849af9`): 2 project(s), 2 take(s)"
+  ],
+  [
+   "list_takes",
+   {
+    "project": "beach-day"
+   },
+   "## Beach day (1 takes)\n- v1 **Holiday** (`740fee9bc92d`) · mac (mac_only) · 0.0s · `/Users/you/Movies/beach.mp4`"
+  ],
+  [
+   "list_takes",
+   {
+    "project": "8f98aca3787b"
+   },
+   "## Moss, the film (1 takes)\n- v2 **v2** (`457e3811e08a`) · pc (missing) · 12.5s · `/home/you/renders/moss_v2.mp4`"
+  ],
+  [
+   "recent_activity",
+   {},
+   "- [web] Deleted collection: Family its projects were kept\n- [web] Deleted project: Scrap \n- [api] Created project: Scrap slug: scrap\n- [web] Set collections: Beach day 1 collection(s)\n- [web] Updated project: Beach day \n- [web] Removed from collection: Films Beach day\n- [web] Added to collection: Films Beach day\n- [api] Updated collection: Films \n- [web] Created collection: Launch films slug: launch-films\n- [web] Added to collection: Launch films Moss, the film\n- [web] Trashed take: Rough cut id: 37527f7393dc\n- [web] Restored take: v2 \n- [web] Trashed take: v2 id: 457e3811e08a\n- [web] Updated take: Rough cut \n- [web] Updated project: Moss, the film \n- [mcp] Created project: Beach day slug: beach-day\n- [mcp] Added take: Beach day · Holiday mac:/Users/you/Movies/beach.mp4\n- [mcp] Created collection: Family slug: family\n- [mcp] Added to collection: Family Beach day\n- [web] Added take: Moss film · v2 pc:/home/you/renders/moss_v2.mp4"
+  ],
+  [
+   "recent_activity",
+   {
+    "limit": 2
+   },
+   "- [web] Deleted collection: Family its projects were kept\n- [web] Deleted project: Scrap "
+  ]
+ ],
+ "tools": {
+  "list_projects": [
+   "collection",
+   "host",
+   "query"
+  ],
+  "create_project": [
+   "description",
+   "tags",
+   "title"
+  ],
+  "register_video": [
+   "collection",
+   "duration",
+   "fps",
+   "height",
+   "host",
+   "label",
+   "notes",
+   "path",
+   "poster_base64",
+   "project",
+   "source_tool",
+   "width"
+  ],
+  "list_collections": [],
+  "create_collection": [
+   "description",
+   "projects",
+   "title"
+  ],
+  "add_to_collection": [
+   "collection",
+   "projects"
+  ],
+  "remove_from_collection": [
+   "collection",
+   "projects"
+  ],
+  "update_collection": [
+   "collection",
+   "description",
+   "title"
+  ],
+  "delete_collection": [
+   "collection"
+  ],
+  "list_takes": [
+   "project"
+  ],
+  "update_take": [
+   "label",
+   "notes",
+   "project_id",
+   "starred",
+   "take_id"
+  ],
+  "delete_take": [
+   "take_id"
+  ],
+  "render_edit": [
+   "label",
+   "notes",
+   "project_id",
+   "spec"
+  ],
+  "recent_activity": [
+   "limit"
+  ]
+ }
+}

@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import Request
 
 from .auth import COOKIE
+from .changes import Caller
 from .db import Forbidden, Unauthorized
 
 
@@ -30,5 +31,4 @@ def require_writer(r: Request) -> tuple[dict[str, Any], str]:
     user, tok = require_auth(r)
     if tok["scope"] != "full":
         raise Forbidden("This API key is read-only.")
-    via = "api" if tok["kind"] == "key" else "web"
-    return user, via
+    return user, Caller("api", tok["name"]) if tok["kind"] == "key" else Caller("web")

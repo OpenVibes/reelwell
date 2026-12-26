@@ -3,17 +3,18 @@ from __future__ import annotations
 
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import media
+from . import __version__, media
 from .db import NotFound, TooLarge
 from .deps import require_user, require_writer
 
 router = APIRouter(prefix="/api/v1")
+From = Annotated[str, Query(alias="from")]          # a time range, in the words of docs/CHANGES.md
 
 
 class ProjectIn(BaseModel):
@@ -79,7 +80,7 @@ class RenderIn(BaseModel):
 
 @router.get("/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "app": "reelwell", "version": "0.1.0"}
+    return {"ok": True, "app": "reelwell", "version": __version__}
 
 
 @router.get("/projects")
@@ -88,9 +89,13 @@ def list_projects(
     q: str = "",
     host: str = "",
     collection: str = "",
+    from_: From = "",
+    to: str = "",
+    by: str = "",
     user: dict[str, Any] = Depends(require_user),
 ) -> dict[str, Any]:
-    return {"projects": request.app.state.store.list_projects(user["id"], q=q, host=host, collection=collection)}
+    when = {"from": from_, "to": to, "by": by}
+    return {"projects": request.app.state.store.list_projects(user["id"], q=q, host=host, collection=collection, when=when)}
 
 
 @router.post("/projects")
@@ -141,8 +146,10 @@ def delete_project(
 
 
 @router.get("/collections")
-def list_collections(request: Request, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    return {"collections": request.app.state.store.list_collections(user["id"])}
+def list_collections(
+    request: Request, from_: From = "", to: str = "", by: str = "", user: dict[str, Any] = Depends(require_user)
+) -> dict[str, Any]:
+    return {"collections": request.app.state.store.list_collections(user["id"], {"from": from_, "to": to, "by": by})}
 
 
 @router.post("/collections")
@@ -273,6 +280,21 @@ async def upload_take(
             tmp.unlink(missing_ok=True)
 
 
+@router.get("/takes")
+def list_takes(
+    request: Request,
+    project: str = "",
+    from_: From = "",
+    to: str = "",
+    by: str = "",
+    limit: int = 50,
+    user: dict[str, Any] = Depends(require_user),
+) -> dict[str, Any]:
+    """Takes of one project or of all of them, newest first."""
+    when = {"from": from_, "to": to, "by": by}
+    return {"takes": request.app.state.store.list_takes(user["id"], project, when, limit)}
+
+
 @router.get("/takes/{take_id}")
 def get_take(take_id: str, request: Request, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
     return {"take": request.app.state.store.get_take(user["id"], take_id)}
@@ -358,5 +380,22 @@ def editor_render(
 
 
 @router.get("/activity")
-def activity(request: Request, limit: int = 50, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    return {"activity": request.app.state.store.recent_activity(user["id"], limit=limit)}
+def activity(
+    request: Request, limit: int = 50, from_: From = "", to: str = "", user: dict[str, Any] = Depends(require_user)
+) -> dict[str, Any]:
+    return {"activity": request.app.state.store.recent_activity(user["id"], limit=limit, when={"from": from_, "to": to})}
+
+
+@router.get("/changes")
+def changes(
+    request: Request,
+    from_: From = "",
+    to: str = "",
+    kinds: str = "",
+    actor: str = "",
+    limit: int = 50,
+    cursor: str = "",
+    user: dict[str, Any] = Depends(require_user),
+) -> dict[str, Any]:
+    """What was made, changed or deleted, newest first: docs/CHANGES.md."""
+    return request.app.state.store.changes(user["id"], from_, to, kinds, actor, limit, cursor)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reelwell"
-version = "0.1.0"
+version = "0.1.1"
 description = "Every cut, one room. A self-hosted video gallery, multi-version comparator, and full-stack FFmpeg editor for AI-built videos."
 readme = "README.md"
 license = { text = "MIT" }

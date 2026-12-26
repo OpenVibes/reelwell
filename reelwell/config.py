@@ -16,6 +16,9 @@ class Settings:
     session_days: int = 30
     host_prefix: str = ""
     host_mount: Path = Path("/host-media")
+    tz: str = "UTC"                                 # what `today` means in a time range
+    notify_url: str = ""
+    notify_key: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -29,4 +32,7 @@ class Settings:
             session_days=int(e("REELWELL_SESSION_DAYS", "30")),
             host_prefix=(e("REELWELL_HOST_PREFIX") or "").rstrip("/"),
             host_mount=Path(e("REELWELL_HOST_MOUNT", "/host-media")),
+            tz=e("REELWELL_TZ") or "UTC",
+            notify_url=e("NOTIFY_URL", ""),
+            notify_key=e("NOTIFY_KEY", ""),
         )

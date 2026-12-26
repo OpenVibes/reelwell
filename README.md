@@ -52,7 +52,7 @@ You render a lot of video now. An agent cuts a launch film, you ask for a tighte
 - **Output is a new version.** The render (H.264 + AAC, 1920×1080, `+faststart`) lands in the same project as the next take. The originals are never touched.
 
 **Agents**
-- **Built for agents.** Claude Code, Codex, Antigravity or any MCP client connects to `/mcp` over Streamable HTTP with an `rwk_` key. Fourteen tools: `list_projects`, `create_project`, `register_video`, `list_takes`, `update_take`, `delete_take`, `render_edit`, `recent_activity`, and for collections `list_collections`, `create_collection`, `add_to_collection`, `remove_from_collection`, `update_collection`, `delete_collection`.
+- **Built for agents.** Claude Code, Codex, Antigravity or any MCP client connects to `/mcp` over Streamable HTTP with an `rwk_` key. Fifteen tools: `list_projects`, `create_project`, `register_video`, `list_takes`, `update_take`, `delete_take`, `render_edit`, `changes`, `recent_activity`, and for collections `list_collections`, `create_collection`, `add_to_collection`, `remove_from_collection`, `update_collection`, `delete_collection`.
 - **An agent's render registers itself.** Tell your agent to call `register_video` after every render, and the film appears in the right project with its version number, notes and poster. Pass `collection` too and a new project is filed straight into that collection.
 - **Activity.** Every change is logged with where it came from (`web`, `api` or `mcp`), so you can see what your agents added and when. Agents can also relabel, annotate and star takes with `update_take`.
 
@@ -111,6 +111,8 @@ Reelwell serves plain HTTP. Keep it on a private network such as Tailscale or Wi
 | `REELWELL_REGISTRATION` | `closed` | `closed`: only the first account can be created. `open`: anyone who can reach the server can sign up. |
 | `REELWELL_MAX_UPLOAD_MB` | `1024` | Largest file the upload accepts, in MB. |
 | `REELWELL_SESSION_DAYS` | `30` | How long a browser stays signed in. |
+| `REELWELL_TZ` | `UTC` | What `today` means in a time range, for example `Europe/Berlin`. |
+| `NOTIFY_URL`, `NOTIFY_KEY` | (none) | Where alerts about changes go, and the key for it. Empty: no alerts. |
 | `REELWELL_HOST_MEDIA_DIR` | (none) | Folder on the server mounted read-only at `/host-media`, so server paths stream directly. |
 | `REELWELL_HOST_PREFIX` | (none) | The start of server paths that maps to that folder, usually the same as `REELWELL_HOST_MEDIA_DIR`. |
 | `REELWELL_HOST_MOUNT` | `/host-media` | Where the folder appears inside the container. |
@@ -134,6 +136,12 @@ Then add a line like this to your agent's instructions (`CLAUDE.md`, `AGENTS.md`
 > After rendering a video, register it in Reelwell with `register_video`: the project name, the full path, `host="pc"` if the file is on the Reelwell server or `"mac"` if it's on another computer, a short label, notes on what changed, and the duration, size and frame rate.
 
 A file on another computer can't be streamed, so Reelwell needs its poster from the agent (`poster_base64`). For server files it makes the poster itself.
+
+### What happened, and alerts
+
+Projects, collections and takes take a time range, in the API and over MCP: `from`, `to` (a date, a time, or words such as `yesterday` and `last 7 days`) and `by=created|updated`. `GET /api/v1/takes` and `list_takes` without a project list the newest takes of all projects. `changes` (`GET /api/v1/changes`) tells what you and your agents made, changed or deleted in that range, without any file path. The rules are in [docs/CHANGES.md](docs/CHANGES.md).
+
+With `NOTIFY_URL` and `NOTIFY_KEY` set, Reelwell posts an alert for what happens in the owner's library to that address (`POST /api/v1/alerts`); without them it sends nothing. All are for information, none needs an agent: `reelwell.take.created`, `.updated`, `.deleted`, `.restored`, `project.created`, `.updated`, `.deleted`, `collection.created`, `.updated` and `.deleted`. A video registered together with its new project and collection is one alert.
 
 ## How it works
 
@@ -194,7 +202,7 @@ reelwell/
   store.py           projects, takes, collections, trash, activity
   media.py           ffprobe, posters, path resolution
   editor.py          timeline spec -> FFmpeg filter graph
-  mcp_tools.py       the fourteen MCP tools
+  mcp_tools.py       the fifteen MCP tools
   web/               the web app (no build step)
 server/              Dockerfile, docker-compose.yml, .env.example, deploy.sh
 android/             the Android app (Kotlin, Jetpack Compose)

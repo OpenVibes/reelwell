@@ -9,6 +9,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from .notify import init_outbox
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
   id TEXT PRIMARY KEY,
@@ -109,6 +111,9 @@ CREATE TABLE IF NOT EXISTS activity(
 CREATE INDEX IF NOT EXISTS activity_at ON activity(at DESC);
 """
 
+# Columns that came after 0.1.0. All of them may be empty, so an older version can still open the database.
+ADDED = {"takes": ("updated REAL",), "activity": ("kind TEXT", "object TEXT", "title TEXT", "summary TEXT", "who TEXT")}
+
 
 class ReelwellError(Exception):
     status = 400
@@ -163,6 +168,12 @@ class DB:
         self._local = threading.local()
         with self.tx() as c:
             c.executescript(SCHEMA)
+            for table, columns in ADDED.items():
+                have = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+                for column in columns:
+                    if column.split()[0] not in have:
+                        c.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
+            init_outbox(c)
 
     def _conn(self) -> sqlite3.Connection:
         c = getattr(self._local, "conn", None)
@@ -177,13 +188,20 @@ class DB:
 
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
+        """A transaction. One inside another joins it: the outermost saves everything, or nothing."""
         c = self._conn()
+        inside = getattr(self._local, "depth", 0)
+        self._local.depth = inside + 1
         try:
             yield c
-            c.commit()
-        except Exception:
-            c.rollback()
+            if not inside:
+                c.commit()
+        except BaseException:
+            if not inside:
+                c.rollback()
             raise
+        finally:
+            self._local.depth = inside
 
     def q(self, sql: str, args: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
         return [dict(r) for r in self._conn().execute(sql, args).fetchall()]
